@@ -36,6 +36,10 @@ function mockInteraction(options: { incorrect: string; correct: string }) {
         return null;
       }),
     },
+    channel: { send: vi.fn() },
+    deferReply: vi.fn(),
+    editReply: vi.fn(),
+    deleteReply: vi.fn(),
     reply: vi.fn(),
   } as any;
 }
@@ -61,8 +65,9 @@ describe("/correction", () => {
           correctName: "Piston Broke",
         }),
       );
-      const replyCall = interaction.reply.mock.calls[0][0];
-      expect(replyCall.embeds[0].data.description).toContain("3");
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      expect(sendCall.embeds[0].data.description).toContain("3");
+      expect(interaction.deleteReply).toHaveBeenCalled();
     });
 
     it("uses singular grammar for 1 round corrected", async () => {
@@ -74,8 +79,8 @@ describe("/correction", () => {
       const interaction = mockInteraction({ incorrect: "Typo", correct: "Fixed" });
       await command.execute(interaction);
 
-      const replyCall = interaction.reply.mock.calls[0][0];
-      const desc = replyCall.embeds[0].data.description;
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      const desc = sendCall.embeds[0].data.description;
       expect(desc).toContain("1 round.");
       expect(desc).not.toContain("rounds.");
     });
@@ -89,8 +94,8 @@ describe("/correction", () => {
       const interaction = mockInteraction({ incorrect: "Nope", correct: "Whatever" });
       await command.execute(interaction);
 
-      const replyCall = interaction.reply.mock.calls[0][0];
-      expect(replyCall.embeds[0].data.title).toContain("Error");
+      const editCall = interaction.editReply.mock.calls[0][0];
+      expect(editCall.embeds[0].data.title).toContain("Error");
     });
   });
 

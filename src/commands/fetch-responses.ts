@@ -84,9 +84,10 @@ const command: Command = {
     logger.info({ roundNumber, teamCount }, `[fetch-responses] Round ${roundNumber} fetched - ${teamCount} responses stored`);
     const description = `Round ${roundNumber} fetched - ${teamCount} team response${teamCount !== 1 ? "s" : ""} stored.`;
 
-    await interaction.editReply({
-      embeds: [successEmbed("Fetch Complete", description)],
-    });
+    if (interaction.channel && "send" in interaction.channel) {
+      await interaction.channel.send({ embeds: [successEmbed("Fetch Complete", description)] });
+    }
+    await interaction.deleteReply();
   },
 };
 

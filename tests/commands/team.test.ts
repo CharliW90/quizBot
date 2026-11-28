@@ -193,9 +193,11 @@ function mockInteraction(
       getMember: vi.fn((key: string) => optionValues[key] ?? null),
       getFocused: vi.fn().mockReturnValue(""),
     },
+    channel: { send: vi.fn() },
     reply: vi.fn().mockResolvedValue(undefined),
     deferReply: vi.fn().mockResolvedValue(undefined),
     editReply: vi.fn().mockResolvedValue(undefined),
+    deleteReply: vi.fn().mockResolvedValue(undefined),
     fetchReply,
     _awaitMessageComponent: awaitMessageComponent,
   } as any;
@@ -339,9 +341,8 @@ describe("/team", () => {
       await command.execute(interaction);
 
       expect(mockGetTeam).toHaveBeenCalled();
-      expect(interaction.editReply).toHaveBeenCalledWith(
-        expect.objectContaining({ content: "Done." }),
-      );
+      expect(interaction.channel.send).toHaveBeenCalled();
+      expect(interaction.deleteReply).toHaveBeenCalled();
     });
 
     it("denies permission when not admin and not team captain", async () => {
@@ -373,9 +374,8 @@ describe("/team", () => {
 
       await command.execute(interaction);
 
-      expect(interaction.editReply).toHaveBeenCalledWith(
-        expect.objectContaining({ content: "Done." }),
-      );
+      expect(interaction.channel.send).toHaveBeenCalled();
+      expect(interaction.deleteReply).toHaveBeenCalled();
     });
 
     it("rejects bot members", async () => {
@@ -423,9 +423,8 @@ describe("/team", () => {
           expect.objectContaining({ teamName: "Test Team" }),
           [member],
         );
-        expect(interaction.editReply).toHaveBeenCalledWith(
-          expect.objectContaining({ content: "Done." }),
-        );
+        expect(interaction.channel.send).toHaveBeenCalled();
+        expect(interaction.deleteReply).toHaveBeenCalled();
       });
 
       it("shows error when addMembers fails", async () => {
@@ -457,9 +456,8 @@ describe("/team", () => {
           expect.objectContaining({ teamName: "Test Team" }),
           [member],
         );
-        expect(interaction.editReply).toHaveBeenCalledWith(
-          expect.objectContaining({ content: "Done." }),
-        );
+        expect(interaction.channel.send).toHaveBeenCalled();
+        expect(interaction.deleteReply).toHaveBeenCalled();
       });
     });
 
@@ -471,9 +469,8 @@ describe("/team", () => {
         await command.execute(interaction);
 
         expect(mockPromoteToCaptain).toHaveBeenCalled();
-        expect(interaction.editReply).toHaveBeenCalledWith(
-          expect.objectContaining({ content: "Done." }),
-        );
+        expect(interaction.channel.send).toHaveBeenCalled();
+        expect(interaction.deleteReply).toHaveBeenCalled();
       });
 
       it("shows error when current captain not found", async () => {
@@ -519,9 +516,8 @@ describe("/team", () => {
         const captainField = embed.data.fields.find((f: any) => f.name === "Captain");
         expect(captainField.value).toBe("Unknown");
       }
-      expect(interaction.editReply).toHaveBeenCalledWith(
-        expect.objectContaining({ content: "Done." }),
-      );
+      expect(interaction.channel.send).toHaveBeenCalled();
+      expect(interaction.deleteReply).toHaveBeenCalled();
     });
 
     it("uses subcommand name as-is for unknown subcommands in confirmation", async () => {

@@ -34,8 +34,10 @@ function mockInteraction(round: number) {
         return null;
       }),
     },
+    channel: { send: vi.fn() },
     deferReply: vi.fn(),
     editReply: vi.fn(),
+    deleteReply: vi.fn(),
     reply: vi.fn(),
   } as any;
 }
@@ -76,11 +78,12 @@ describe("/fetch-responses", () => {
       await command.execute(interaction);
 
       expect(interaction.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
-      expect(interaction.editReply).toHaveBeenCalled();
-      const editCall = interaction.editReply.mock.calls[0][0];
-      const description = editCall.embeds[0].data.description;
+      expect(interaction.channel.send).toHaveBeenCalled();
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      const description = sendCall.embeds[0].data.description;
       expect(description).toContain("2");
       expect(description).toContain("Round 1");
+      expect(interaction.deleteReply).toHaveBeenCalled();
     });
 
     it("uses singular grammar for 1 team response", async () => {
@@ -101,7 +104,7 @@ describe("/fetch-responses", () => {
       const interaction = mockInteraction(1);
       await command.execute(interaction);
 
-      const description = interaction.editReply.mock.calls[0][0].embeds[0].data.description;
+      const description = interaction.channel.send.mock.calls[0][0].embeds[0].data.description;
       expect(description).toContain("1 team response ");
       expect(description).not.toContain("responses");
     });
