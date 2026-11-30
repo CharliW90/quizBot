@@ -13,6 +13,7 @@ import { getDb } from "../integrations/firestore/client.js";
 import { endQuiz, listQuizzes } from "../integrations/firestore/quiz.js";
 import { getScoreboard } from "../integrations/firestore/scoreboard.js";
 import { errorEmbed, successEmbed } from "../utils/embeds.js";
+import { notifyAdminChannel } from "../utils/notify-admin.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
@@ -140,15 +141,9 @@ const command: Command = {
     }
 
     logger.info({ quizDate }, `[end-quiz] Quiz ended for ${quizDate}`);
-    await interaction.editReply({
-      embeds: [
-        successEmbed(
-          "Quiz Ended",
-          `Quiz for ${quizDate} has been ended. No further modifications allowed.`,
-        ),
-      ],
-      components: [],
-    });
+    const endedEmbed = successEmbed("Quiz Ended", `Quiz for ${quizDate} has been ended. No further modifications allowed.`);
+    await interaction.editReply({ embeds: [endedEmbed], components: [] });
+    await notifyAdminChannel(db, interaction.guild, endedEmbed);
   },
 };
 

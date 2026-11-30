@@ -222,6 +222,24 @@ describe("deleteTeamByRole", () => {
     expect(result.ok).toBe(false);
   });
 
+  it("skips Teams and Captain role removal when those roles do not exist", async () => {
+    const { guild, member1, member2 } = mockGuild();
+    guild.roles.cache.find = vi.fn(() => undefined);
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    const result = await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    expect(result.ok).toBe(true);
+    const removeCalls1 = member1.roles.remove.mock.calls.map((c: any[]) => c[0]);
+    expect(removeCalls1).not.toContainEqual(expect.objectContaining({ name: "Teams" }));
+    expect(removeCalls1).not.toContainEqual(expect.objectContaining({ name: "Team Captain" }));
+  });
+
   it("returns 'Failed to delete team' when a non-Error is thrown", async () => {
     const { guild } = mockGuild();
     const teamRole = {

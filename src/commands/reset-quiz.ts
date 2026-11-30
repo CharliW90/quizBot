@@ -11,6 +11,7 @@ import type { Command } from "../bot/types.js";
 import { resetQuiz, discoverQuizTeamCategory, discoverTeamRoles } from "../services/reset-quiz.js";
 import { getDb } from "../integrations/firestore/client.js";
 import { errorEmbed, successEmbed } from "../utils/embeds.js";
+import { notifyAdminChannel } from "../utils/notify-admin.js";
 import { logger } from "../utils/logger.js";
 
 const CONFIRMATION_TIMEOUT_MS = 60_000;
@@ -123,10 +124,9 @@ const command: Command = {
       if (teamsRolesCleared > 0) lines.push(`${teamsRolesCleared} Teams role${teamsRolesCleared !== 1 ? "s" : ""} cleared`);
       if (firestoreTeamsDeleted > 0) lines.push(`${firestoreTeamsDeleted} team${firestoreTeamsDeleted !== 1 ? "s" : ""} removed from Firestore`);
 
-      await interaction.editReply({
-        embeds: [successEmbed("Quiz Reset Complete", lines.join("\n"))],
-        components: [],
-      });
+      const resetEmbed = successEmbed("Quiz Reset Complete", lines.join("\n"));
+      await interaction.editReply({ embeds: [resetEmbed], components: [] });
+      await notifyAdminChannel(db, guild, resetEmbed);
     } catch (e: unknown) {
       const isTimeout = e instanceof Error && e.message.includes("reason: time");
       if (isTimeout) {
