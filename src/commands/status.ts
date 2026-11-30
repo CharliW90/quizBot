@@ -6,6 +6,7 @@ import {
 } from "discord.js";
 import type { Command } from "../bot/types.js";
 import { getDb } from "../integrations/firestore/client.js";
+import { getFormIds } from "../integrations/firestore/guild-config.js";
 import { createFormsClient } from "../integrations/forms/client.js";
 import { checkStatus, type StatusResult } from "../services/check-status.js";
 import { EmbedBuilder } from "discord.js";
@@ -21,8 +22,9 @@ function statusLine(label: string, healthy: boolean, detail: string): string {
 }
 
 function formatResult(result: StatusResult): EmbedBuilder {
+  const formsHealthy = result.configuredForms.length === 0 || result.configuredForms.every((f) => f.accessible);
   const allHealthy =
-    result.firestore.healthy && result.formsApi.healthy && result.permissions.healthy;
+    result.firestore.healthy && result.formsApi.healthy && result.permissions.healthy && formsHealthy;
 
   const lines: string[] = [];
 
@@ -48,6 +50,19 @@ function formatResult(result: StatusResult): EmbedBuilder {
     lines.push(
       statusLine("Permissions", false, `Missing: ${result.permissions.missing.join(", ")}`),
     );
+  }
+
+  if (result.configuredForms.length > 0) {
+    const formLines = result.configuredForms.map((f) => {
+      const icon = f.accessible ? "✅" : "❌";
+      const detail = f.accessible ? `\`${f.formId.slice(0, 8)}...\`` : f.reason ?? "Not found";
+      return `${icon}  Round ${f.round} - ${detail}`;
+    });
+    const allAccessible = result.configuredForms.every((f) => f.accessible);
+    lines.push(statusLine("Configured Forms", allAccessible, `${result.configuredForms.length} round(s)`));
+    lines.push(...formLines.map((l) => `  ${l}`));
+  } else {
+    lines.push(statusLine("Configured Forms", true, "No forms configured"));
   }
 
   lines.push(statusLine("Uptime", true, result.uptime));
@@ -76,6 +91,9 @@ const command: Command = {
     const db = getDb();
     const formsClient = createFormsClient();
 
+    const formIdsResult = await getFormIds(db, guild.id);
+    const formIds = formIdsResult.ok ? formIdsResult.data : {};
+
     const result = await checkStatus({
       pingFirestore: async () => {
         logger.info({ ...tags, integration: "firestore" }, "Pinging Firestore");
@@ -93,6 +111,10 @@ const command: Command = {
       botPermissions,
       requiredPermissions: REQUIRED_PERMISSIONS,
       uptimeMs: interaction.client.uptime,
+      formIds,
+      checkFormAccess: async (formId: string) => {
+        await formsClient.getForm(formId);
+      },
     });
 
     logger.info(

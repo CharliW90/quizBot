@@ -16,12 +16,17 @@ vi.mock("../../src/integrations/firestore/client.js", () => ({
   getDb: vi.fn(() => ({ listCollections: vi.fn().mockResolvedValue([]) })),
 }));
 
+vi.mock("../../src/integrations/firestore/guild-config.js", () => ({
+  getFormIds: vi.fn(async () => ({ ok: true, data: {} })),
+}));
+
 vi.mock("../../src/integrations/forms/client.js", () => ({
   createFormsClient: vi.fn(() => ({ getForm: vi.fn().mockResolvedValue({}) })),
 }));
 
 import { checkStatus } from "../../src/services/check-status.js";
 import { createFormsClient } from "../../src/integrations/forms/client.js";
+import { getFormIds } from "../../src/integrations/firestore/guild-config.js";
 import command from "../../src/commands/status.js";
 
 function mockInteraction(botPermissions: string[]) {
@@ -46,6 +51,7 @@ const allHealthy: StatusResult = {
   firestore: { healthy: true },
   formsApi: { healthy: true },
   permissions: { healthy: true, granted: ["ManageChannels", "ManageRoles"], missing: [] },
+  configuredForms: [],
   uptime: "2h 14m",
 };
 
@@ -90,6 +96,7 @@ describe("/status", () => {
       firestore: { healthy: false, reason: "Connection refused" },
       formsApi: { healthy: true },
       permissions: { healthy: true, granted: ["ManageChannels", "ManageRoles"], missing: [] },
+      configuredForms: [],
       uptime: "5m",
     };
     const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
@@ -107,6 +114,7 @@ describe("/status", () => {
       firestore: { healthy: true },
       formsApi: { healthy: false, reason: "Auth token expired" },
       permissions: { healthy: true, granted: ["ManageChannels", "ManageRoles"], missing: [] },
+      configuredForms: [],
       uptime: "10m",
     };
     const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
@@ -141,11 +149,82 @@ describe("/status", () => {
     await expect(deps.pingFormsApi()).rejects.toThrow("Insufficient Permission");
   });
 
+  it("shows configured forms when all are accessible", async () => {
+    checkStatusResult = {
+      ...allHealthy,
+      configuredForms: [
+        { round: "1", formId: "abc123def456", accessible: true },
+        { round: "2", formId: "xyz789ghi012", accessible: true },
+      ],
+    };
+    const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
+
+    await command.execute(interaction);
+
+    const embed = interaction.editReply.mock.calls[0][0].embeds[0];
+    const desc = embed.data.description;
+    expect(desc).toContain("Configured Forms");
+    expect(desc).toContain("2 round(s)");
+    expect(desc).toContain("Round 1");
+    expect(desc).toContain("Round 2");
+    expect(embed.data.color).toBe(0x2ecc71);
+  });
+
+  it("shows red embed when a configured form is inaccessible", async () => {
+    checkStatusResult = {
+      ...allHealthy,
+      configuredForms: [
+        { round: "1", formId: "abc123def456", accessible: true },
+        { round: "2", formId: "xyz789ghi012", accessible: false, reason: "Not Found" },
+      ],
+    };
+    const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
+
+    await command.execute(interaction);
+
+    const embed = interaction.editReply.mock.calls[0][0].embeds[0];
+    const desc = embed.data.description;
+    expect(desc).toContain("Not Found");
+    expect(embed.data.color).toBe(0xe74c3c);
+  });
+
+  it("shows 'No forms configured' when no form IDs exist", async () => {
+    const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
+
+    await command.execute(interaction);
+
+    const embed = interaction.editReply.mock.calls[0][0].embeds[0];
+    const desc = embed.data.description;
+    expect(desc).toContain("No forms configured");
+  });
+
+  it("passes form IDs from Firestore to checkStatus", async () => {
+    vi.mocked(getFormIds).mockResolvedValue({ ok: true, data: { "1": "form-abc", "2": "form-xyz" } } as any);
+    const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
+
+    await command.execute(interaction);
+
+    const deps = vi.mocked(checkStatus).mock.calls[0][0];
+    expect(deps.formIds).toEqual({ "1": "form-abc", "2": "form-xyz" });
+    expect(deps.checkFormAccess).toBeDefined();
+  });
+
+  it("passes empty form IDs when getFormIds fails", async () => {
+    vi.mocked(getFormIds).mockResolvedValue({ ok: false, error: "Firestore down" } as any);
+    const interaction = mockInteraction(["ManageChannels", "ManageRoles"]);
+
+    await command.execute(interaction);
+
+    const deps = vi.mocked(checkStatus).mock.calls[0][0];
+    expect(deps.formIds).toEqual({});
+  });
+
   it("shows missing permissions", async () => {
     checkStatusResult = {
       firestore: { healthy: true },
       formsApi: { healthy: true },
       permissions: { healthy: false, granted: ["ManageChannels"], missing: ["ManageRoles"] },
+      configuredForms: [],
       uptime: "1m",
     };
     const interaction = mockInteraction(["ManageChannels"]);
