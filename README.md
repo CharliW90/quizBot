@@ -87,7 +87,6 @@ npm start
 Environment variables (see `.env.example`):
 - `DISCORD_TOKEN` — bot token
 - `DISCORD_CLIENT_ID` — application ID
-- `GUILD_ID` — target server
 - `GOOGLE_APPLICATION_CREDENTIALS` — path to service account JSON
 - `FIREBASE_PROJECT_ID` — Firestore project
 

@@ -146,7 +146,6 @@ GitHub repo (private or public)
 **Environment:**
 - `DISCORD_TOKEN` — bot token
 - `DISCORD_CLIENT_ID` — application ID
-- `GUILD_ID` — target server
 - `GOOGLE_APPLICATION_CREDENTIALS` — path to service account JSON (mounted as Docker secret)
 - `FIREBASE_PROJECT_ID` — Firestore project
 
