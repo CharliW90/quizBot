@@ -9,7 +9,7 @@ async function main() {
 
   logger.info("Loading config...");
   const config = loadConfig();
-  logger.info({ guildId: config.GUILD_ID, projectId: config.FIREBASE_PROJECT_ID }, "Config loaded");
+  logger.info({ projectId: config.FIREBASE_PROJECT_ID }, "Config loaded");
 
   const { client, login } = createBot();
 
@@ -23,9 +23,13 @@ async function main() {
   logger.info("Registering commands with Discord...");
   const commandData = commands.map((cmd) => cmd.data.toJSON());
   const rest = new REST({ version: "10" }).setToken(config.DISCORD_TOKEN);
-  await rest.put(Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, config.GUILD_ID), {
+  await rest.put(Routes.applicationCommands(config.DISCORD_CLIENT_ID), {
     body: commandData,
   });
+  if (process.env.GUILD_ID) {
+    await rest.put(Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, process.env.GUILD_ID), { body: [] });
+    logger.warn("Reset commands for single guild ID, per env.GUILD_ID on the container");
+  }
   logger.info(`Registered ${commandData.length} command(s) with Discord`);
 
   logger.info("Connecting to Discord gateway...");

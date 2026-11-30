@@ -5,7 +5,6 @@ describe("loadConfig", () => {
   const validEnv = {
     DISCORD_TOKEN: "test-token",
     DISCORD_CLIENT_ID: "123456",
-    GUILD_ID: "789012",
     FIREBASE_PROJECT_ID: "my-project",
   };
 
@@ -34,9 +33,9 @@ describe("loadConfig", () => {
 
   it("throws listing all missing vars when multiple are absent", () => {
     delete process.env.DISCORD_TOKEN;
-    delete process.env.GUILD_ID;
+    delete process.env.FIREBASE_PROJECT_ID;
 
-    expect(() => loadConfig()).toThrow("Missing environment variables: DISCORD_TOKEN, GUILD_ID");
+    expect(() => loadConfig()).toThrow("Missing environment variables: DISCORD_TOKEN, FIREBASE_PROJECT_ID");
   });
 
   it("throws when an env var is an empty string", () => {
