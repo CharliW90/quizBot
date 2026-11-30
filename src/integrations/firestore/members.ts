@@ -3,6 +3,8 @@ import { ok, type Result } from "../../utils/result.js";
 import { checkQuizNotEnded } from "./quiz.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 function membersDocPath(guildId: string, quizDate: string) {
   return `guilds/${guildId}/quizzes/${quizDate}/maps/teamsMembers`;
 }
@@ -31,7 +33,7 @@ export async function setTeamMembers(
     await docRef.update(updates);
   }
 
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsMembers`, teamName, memberCount: memberIds.length }, "Firestore: set team members");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsMembers`, teamName, memberCount: memberIds.length }, "Set team members");
 
   return ok(undefined);
 }
@@ -82,7 +84,7 @@ export async function deleteAllMembers(
 
   if (snapshot.exists) {
     await docRef.delete();
-    logger.info({ path: membersDocPath(guildId, quizDate) }, "Firestore: deleted all members");
+    logger.info({ ...tags, path: membersDocPath(guildId, quizDate) }, "Deleted all members");
   }
 
   return ok(undefined);
@@ -110,6 +112,6 @@ export async function deleteTeamMembers(
   }
 
   await docRef.set(data);
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsMembers`, deletedCount: memberIds.length }, "Firestore: deleted team members");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsMembers`, deletedCount: memberIds.length }, "Deleted team members");
   return ok(undefined);
 }

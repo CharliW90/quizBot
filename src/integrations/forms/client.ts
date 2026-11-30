@@ -2,6 +2,8 @@ import { google, forms_v1 } from "googleapis";
 import { logger } from "../../utils/logger.js";
 import { ok, err, type Result } from "../../utils/result.js";
 
+const tags = { integration: "forms" };
+
 export function createFormsClient() {
   const auth = new google.auth.GoogleAuth({
     scopes: [
@@ -13,7 +15,7 @@ export function createFormsClient() {
   const formsApi = google.forms({ version: "v1", auth });
 
   const getForm = async (formId: string): Promise<forms_v1.Schema$Form> => {
-    logger.info({ formId }, "Fetching form metadata");
+    logger.info({ ...tags, formId }, "Fetching form metadata");
     const response = await formsApi.forms.get({ formId });
     return response.data;
   };
@@ -24,7 +26,7 @@ export function createFormsClient() {
   };
 
   const listResponses = async (formId: string): Promise<Result<forms_v1.Schema$FormResponse[]>> => {
-    logger.info({ formId }, "Fetching form responses");
+    logger.info({ ...tags, formId }, "Fetching form responses");
 
     const form = await getForm(formId);
     if (!isFormClosed(form)) {
@@ -33,7 +35,7 @@ export function createFormsClient() {
 
     const response = await formsApi.forms.responses.list({ formId });
     const responses = response.data.responses ?? [];
-    logger.info({ formId, responseCount: responses.length }, "Forms: fetched responses");
+    logger.info({ ...tags, formId, responseCount: responses.length }, "Fetched responses");
     return ok(responses);
   };
 

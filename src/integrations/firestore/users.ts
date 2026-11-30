@@ -2,6 +2,8 @@ import type { Firestore } from "firebase-admin/firestore";
 import { ok, type Result } from "../../utils/result.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 export interface UserGuildRecord {
   usersTeams: string[];
   server: {
@@ -79,7 +81,7 @@ export async function addTeamMember(
     }
   }
 
-  logger.info({ path: `users/${userId}`, teamName }, "Firestore: updated user team record");
+  logger.info({ ...tags, path: `users/${userId}`, teamName }, "Updated user team record");
   return ok(undefined);
 }
 

@@ -2,6 +2,8 @@ import { Client, GatewayIntentBits } from "discord.js";
 import { loadConfig } from "../utils/config.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { component: "client" };
+
 export function createBot() {
   const config = loadConfig();
 
@@ -10,7 +12,7 @@ export function createBot() {
   });
 
   const shutdown = () => {
-    logger.info("Shutting down...");
+    logger.info(tags, "Shutting down...");
     client.destroy();
     process.exit(0);
   };
@@ -20,7 +22,7 @@ export function createBot() {
 
   const login = async () => {
     client.once("clientReady", () => {
-      logger.info(`Logged in as ${client.user?.tag}`);
+      logger.info({ ...tags, botTag: client.user?.tag }, `Logged in as ${client.user?.tag}`);
     });
 
     await client.login(config.DISCORD_TOKEN);

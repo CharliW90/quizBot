@@ -2,6 +2,8 @@ import type { Firestore } from "firebase-admin/firestore";
 import { ok, err, type Result } from "../../utils/result.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 export interface Quiz {
   date: string;
   status: "active" | "ended";
@@ -47,7 +49,7 @@ export async function createQuiz(
   };
 
   await docRef.set(quiz);
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}` }, "Firestore: created quiz");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}` }, "Created quiz");
   return ok(quiz);
 }
 
@@ -95,6 +97,6 @@ export async function endQuiz(
   }
 
   await docRef.update({ status: "ended" });
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}` }, "Firestore: ended quiz");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}` }, "Ended quiz");
   return ok(undefined);
 }
