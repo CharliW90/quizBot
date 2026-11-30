@@ -78,6 +78,7 @@ const command: Command = {
 
     const result = await checkStatus({
       pingFirestore: async () => {
+        logger.info({ ...tags, integration: "firestore" }, "Pinging Firestore");
         await db.listCollections();
       },
       pingFormsApi: async () => {
