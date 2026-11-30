@@ -7,6 +7,8 @@ import { getQuiz } from "../integrations/firestore/quiz.js";
 import type { ScoreboardEntry } from "../integrations/firestore/scoreboard.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { service: "generate-scoreboard" };
+
 interface GenerateScoreboardInput {
   db: Firestore;
   guildId: string;
@@ -67,7 +69,7 @@ export async function generateScoreboard(
     };
   }
 
-  logger.info({ teamCount: allTeams.size, roundCount: rounds.length }, "[scoreboard] Generated scoreboard");
+  logger.info({ ...tags, teamCount: allTeams.size, roundCount: rounds.length }, "Generated scoreboard");
 
   let savedToFirestore = false;
   const quizResult = await getQuiz(db, guildId, quizDate);
@@ -75,7 +77,7 @@ export async function generateScoreboard(
     await addScoreboard(db, guildId, quizDate, scoreboard);
     savedToFirestore = true;
   } else {
-    logger.info({ quizDate }, "[scoreboard] Quiz is ended or not found - skipping Firestore save");
+    logger.info({ ...tags, quizDate }, "Quiz is ended or not found - skipping Firestore save");
   }
 
   return ok({ scoreboard, roundNumbers, savedToFirestore });

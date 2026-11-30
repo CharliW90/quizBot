@@ -5,6 +5,8 @@ import { setTeamMembers, deleteTeamMembers } from "../integrations/firestore/mem
 import { updateTeam } from "../integrations/firestore/teams.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { service: "team-members" };
+
 export interface TeamMemberContext {
   guild: Guild;
   db: Firestore;
@@ -25,7 +27,7 @@ export async function addMembers(
       roleAssignments.push(...members.map((m) => m.roles.add(teamsRole)));
     }
     await Promise.all(roleAssignments);
-    logger.info({ teamName: ctx.teamName, memberIds: members.map((m) => m.id) }, "[team-members] Added members to roles");
+    logger.info({ ...tags, teamName: ctx.teamName, memberIds: members.map((m) => m.id) }, "Added members to roles");
 
     const memberIds = members.map((m) => m.id);
     await setTeamMembers(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName.toLowerCase(), memberIds);
@@ -35,10 +37,10 @@ export async function addMembers(
     });
     if (!teamResult.ok) return teamResult;
 
-    logger.info({ teamName: ctx.teamName, addedCount: members.length }, "[team-members] Add members complete");
+    logger.info({ ...tags, teamName: ctx.teamName, addedCount: members.length }, "Add members complete");
     return ok(undefined);
   } catch (error) {
-    logger.error({ error }, "addMembers failed");
+    logger.error({ ...tags, error }, "addMembers failed");
     return err(error instanceof Error ? error.message : "Failed to add members");
   }
 }
@@ -55,7 +57,7 @@ export async function removeMembers(
       roleRemovals.push(...members.map((m) => m.roles.remove(teamsRole)));
     }
     await Promise.all(roleRemovals);
-    logger.info({ teamName: ctx.teamName, memberIds: members.map((m) => m.id) }, "[team-members] Removed members from roles");
+    logger.info({ ...tags, teamName: ctx.teamName, memberIds: members.map((m) => m.id) }, "Removed members from roles");
 
     const memberIds = members.map((m) => m.id);
     await deleteTeamMembers(ctx.db, ctx.guild.id, ctx.quizDate, memberIds);
@@ -65,10 +67,10 @@ export async function removeMembers(
       members: remainingIds,
     });
 
-    logger.info({ teamName: ctx.teamName, removedCount: members.length }, "[team-members] Remove members complete");
+    logger.info({ ...tags, teamName: ctx.teamName, removedCount: members.length }, "Remove members complete");
     return ok(undefined);
   } catch (error) {
-    logger.error({ error }, "removeMembers failed");
+    logger.error({ ...tags, error }, "removeMembers failed");
     return err(error instanceof Error ? error.message : "Failed to remove members");
   }
 }
@@ -89,7 +91,7 @@ export async function promoteToCaptain(
       newCaptain.roles.add(captainRole),
       currentCaptain.roles.remove(captainRole),
     ]);
-    logger.info({ teamName: ctx.teamName, newCaptain: newCaptain.id, oldCaptain: currentCaptain.id }, "[team-members] Captain promoted");
+    logger.info({ ...tags, teamName: ctx.teamName, newCaptain: newCaptain.id, oldCaptain: currentCaptain.id }, "Captain promoted");
 
     const updatedMembers = getAllTeamMemberIds(ctx).filter((id) => id !== newCaptain.id);
     await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
@@ -99,7 +101,7 @@ export async function promoteToCaptain(
 
     return ok(undefined);
   } catch (error) {
-    logger.error({ error }, "promoteToCaptain failed");
+    logger.error({ ...tags, error }, "promoteToCaptain failed");
     return err(error instanceof Error ? error.message : "Failed to promote captain");
   }
 }

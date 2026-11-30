@@ -4,6 +4,8 @@ import { listRounds, storeRound } from "../integrations/firestore/rounds.js";
 import { setAlias } from "../integrations/firestore/aliases.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { service: "correct-team-name" };
+
 interface CorrectTeamNameInput {
   db: Firestore;
   guildId: string;
@@ -20,7 +22,7 @@ export async function correctTeamName(
   input: CorrectTeamNameInput,
 ): Promise<Result<CorrectTeamNameResult>> {
   const { db, guildId, quizDate, incorrectName, correctName } = input;
-  logger.info({ incorrectName, correctName }, "[correct] Starting team name correction");
+  logger.info({ ...tags, incorrectName, correctName }, "Starting team name correction");
 
   const roundsResult = await listRounds(db, guildId, quizDate);
   if (!roundsResult.ok) return roundsResult;
@@ -47,7 +49,7 @@ export async function correctTeamName(
 
   await setAlias(db, guildId, quizDate, incorrectName, correctName);
 
-  logger.info({ incorrectName, correctName, roundsCorrected: affectedRounds.length }, "[correct] Correction complete");
+  logger.info({ ...tags, incorrectName, correctName, roundsCorrected: affectedRounds.length }, "Correction complete");
 
   return ok({ roundsCorrected: affectedRounds.length });
 }

@@ -7,6 +7,8 @@ import { deleteAliasesForTeam } from "../integrations/firestore/aliases.js";
 import type { Team } from "../integrations/firestore/teams.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { service: "delete-team" };
+
 export interface DeleteTeamContext {
   guild: Guild;
   db: Firestore;
@@ -42,7 +44,7 @@ export async function deleteTeamByRole(
       roleRemovals.push(...captains.map((m) => m.roles.remove(captainRole)));
     }
     await Promise.all(roleRemovals);
-    logger.info({ teamName: team.name, memberCount: teamMembers.size }, "[delete-team] Removed roles from members");
+    logger.info({ ...tags, teamName: team.name, memberCount: teamMembers.size }, "Removed roles from members");
 
     const deletedChannels: string[] = [];
     for (const channelId of [team.textChannelId, team.voiceChannelId]) {
@@ -52,15 +54,15 @@ export async function deleteTeamByRole(
         deletedChannels.push(channel.name);
       }
     }
-    logger.info({ teamName: team.name, deletedChannels }, "[delete-team] Deleted channels");
+    logger.info({ ...tags, teamName: team.name, deletedChannels }, "Deleted channels");
 
     await teamRole.delete();
-    logger.info({ teamName: team.name, roleId: teamRole.id }, "[delete-team] Deleted team role");
+    logger.info({ ...tags, teamName: team.name, roleId: teamRole.id }, "Deleted team role");
 
     await deleteTeamMembers(ctx.db, guild.id, ctx.quizDate, [...memberIds]);
     await deleteAliasesForTeam(ctx.db, guild.id, ctx.quizDate, team.name);
     await deleteTeamDoc(ctx.db, guild.id, ctx.quizDate, team.name);
-    logger.info({ teamName: team.name }, "[delete-team] Firestore cleanup complete");
+    logger.info({ ...tags, teamName: team.name }, "Firestore cleanup complete");
 
     return ok({
       deletedRole: teamRole.name,
@@ -68,7 +70,7 @@ export async function deleteTeamByRole(
       removedMemberCount: teamMembers.size,
     });
   } catch (error) {
-    logger.error({ error }, "deleteTeamByRole failed");
+    logger.error({ ...tags, error }, "deleteTeamByRole failed");
     return err(error instanceof Error ? error.message : "Failed to delete team");
   }
 }

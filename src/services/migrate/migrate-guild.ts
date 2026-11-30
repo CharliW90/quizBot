@@ -4,6 +4,8 @@ import { parseV3Team, validateV3Team, type V3Team } from "./parse-v3-team.js";
 import { parseV3Round, validateV3Round, type V3Round } from "./parse-v3-round.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { service: "migrate" };
+
 export type QuizMigrateStatus = "ok" | "warning" | "skip";
 
 export interface QuizDetail {
@@ -103,8 +105,8 @@ async function dryRunMigration(
   const quizzesMigrated = quizDetails.filter((q) => q.status !== "skip").length;
 
   logger.info(
-    { quizzesMigrated, skipped: quizDetails.length - quizzesMigrated, totalTeams, totalRounds, users: v3UsersSnap.docs.length },
-    "[migrate] Dry run complete",
+    { ...tags, quizzesMigrated, skipped: quizDetails.length - quizzesMigrated, totalTeams, totalRounds, users: v3UsersSnap.docs.length },
+    "Dry run complete",
   );
 
   return ok({
@@ -121,7 +123,7 @@ export async function migrateGuild(
   guildId: string,
   dryRun = false,
 ): Promise<Result<MigrateResult>> {
-  logger.info({ guildId, dryRun }, `[migrate] Starting ${dryRun ? "dry run " : ""}full V3 to V4 migration`);
+  logger.info({ ...tags, guildId, dryRun }, `Starting ${dryRun ? "dry run " : ""}full V3 to V4 migration`);
 
   if (dryRun) {
     return dryRunMigration(db, guildId);
@@ -149,7 +151,7 @@ export async function migrateGuild(
     const v3RoundsSnap = await db.collection(`${v3QuizPath}/Rounds`).get();
 
     if (v3TeamsSnap.empty && v3RoundsSnap.empty) {
-      logger.info({ quizDate }, "[migrate] Skipping empty quiz date");
+      logger.info({ ...tags, quizDate }, "Skipping empty quiz date");
       continue;
     }
 
@@ -186,7 +188,7 @@ export async function migrateGuild(
       await db.doc(`${v4QuizPath}/maps/teamsMembers`).set(v3MembersSnap.data()!);
     }
 
-    logger.info({ quizDate, teams: v3TeamsSnap.docs.length, rounds: v3RoundsSnap.docs.length }, `[migrate] Migrated quiz ${quizDate}`);
+    logger.info({ ...tags, quizDate, teams: v3TeamsSnap.docs.length, rounds: v3RoundsSnap.docs.length }, `Migrated quiz ${quizDate}`);
     quizzesMigrated++;
   }
 
@@ -234,7 +236,7 @@ export async function migrateGuild(
     usersMigrated++;
   }
 
-  logger.info({ quizzesMigrated, totalTeams, totalRounds, usersMigrated }, "[migrate] Migration complete");
+  logger.info({ ...tags, quizzesMigrated, totalTeams, totalRounds, usersMigrated }, "Migration complete");
 
   return ok({
     quizzesMigrated,

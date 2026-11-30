@@ -21,6 +21,8 @@ import { EMBED_AUTHOR, EMBED_IMAGES, errorEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { command: "register" };
+
 const COLOUR_CHOICES = [
   { name: "Random (default)", value: "Random" },
   { name: "Green", value: "Green" },
@@ -139,8 +141,8 @@ const command: Command = {
     const quizDate = getQuizDate();
 
     logger.info(
-      { teamName, captain: captainMember.user.tag, memberCount: allMembers.length, guild: interaction.guildId },
-      `[register] Parsing args - team "${teamName}" (captain: ${captainMember.user.tag}, ${allMembers.length} members)`,
+      { ...tags, teamName, captain: captainMember.user.tag, memberCount: allMembers.length, guild: interaction.guildId },
+      `Parsing args - team "${teamName}" (captain: ${captainMember.user.tag}, ${allMembers.length} members)`,
     );
 
     // Gather validation inputs
@@ -184,7 +186,7 @@ const command: Command = {
 
     if (validationErrors.length > 0) {
       const reasons = validationErrors.map((e) => e.type);
-      logger.info({ teamName, errors: reasons }, `[register] Validation failed for "${teamName}": ${reasons.join(", ")}`);
+      logger.info({ ...tags, teamName, errors: reasons }, `Validation failed for "${teamName}": ${reasons.join(", ")}`);
       const description = validationErrors
         .map((e) => formatValidationError(e, allMembers))
         .join("\n");
@@ -230,7 +232,7 @@ const command: Command = {
       });
 
       if (reply.customId === "cancel") {
-        logger.info({ teamName }, "[register] User cancelled registration");
+        logger.info({ ...tags, teamName }, "User cancelled registration");
         await interaction.editReply({
           content: "Registration cancelled.",
           embeds: [],
@@ -239,7 +241,7 @@ const command: Command = {
         return;
       }
 
-      logger.info({ teamName }, "[register] User confirmed registration");
+      logger.info({ ...tags, teamName }, "User confirmed registration");
       await interaction.editReply({ content: "Registering your team...", components: [] });
 
       const result = await registerTeam(
@@ -255,7 +257,7 @@ const command: Command = {
         return;
       }
 
-      logger.info({ teamName, captain: captainMember.user.tag, memberCount: allMembers.length }, `[register] Registration complete for "${teamName}"`);
+      logger.info({ ...tags, teamName, captain: captainMember.user.tag, memberCount: allMembers.length }, `Registration complete for "${teamName}"`);
 
       // Public success message
       const successEmbed = new EmbedBuilder()
@@ -293,7 +295,7 @@ const command: Command = {
           components: [],
         });
       } else {
-        logger.error({ error: e }, "Register command error");
+        logger.error({ ...tags, error: e }, "Register command error");
         await interaction.editReply({
           content: "",
           embeds: [errorEmbed("Unexpected Error", "Something went wrong. Please try again.")],

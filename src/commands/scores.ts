@@ -15,6 +15,8 @@ import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 import type { ScoreboardEntry } from "../integrations/firestore/scoreboard.js";
 
+const tags = { command: "scores" };
+
 const pluralRules = new Intl.PluralRules("en-US", { type: "ordinal" });
 const suffixes: Record<string, string> = { one: "st", two: "nd", few: "rd", other: "th" };
 
@@ -120,7 +122,7 @@ const command: Command = {
     const db = getDb();
     const quizDate = interaction.options.getString("date") ?? getQuizDate();
 
-    logger.info({ quizDate, guild: interaction.guildId }, `[scores] Generating scoreboard for ${quizDate}`);
+    logger.info({ ...tags, quizDate, guild: interaction.guildId }, `Generating scoreboard for ${quizDate}`);
 
     const result = await generateScoreboard({ db, guildId: interaction.guild.id, quizDate });
 
@@ -130,7 +132,7 @@ const command: Command = {
     }
 
     const teamCount = Object.keys(result.data.scoreboard).length;
-    logger.info({ quizDate, teamCount }, `[scores] Scoreboard generated with ${teamCount} teams`);
+    logger.info({ ...tags, quizDate, teamCount }, `Scoreboard generated with ${teamCount} teams`);
 
     const embed = buildLeaderboardEmbed(result.data, quizDate);
 

@@ -16,6 +16,7 @@ import { EMBED_AUTHOR, EMBED_IMAGES, errorEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { command: "leave" };
 const CONFIRMATION_TIMEOUT_MS = 60_000;
 
 const command: Command = {
@@ -51,7 +52,7 @@ const command: Command = {
 
     // Find user's team role
     const teamRole = member.roles.cache.find((r) => r.name.startsWith("Team: "));
-    logger.info({ user: interaction.user.tag, team: teamRole?.name ?? "none" }, `[leave] ${interaction.user.tag} attempting to leave ${teamRole?.name ?? "no team"}`);
+    logger.info({ ...tags, user: interaction.user.tag, team: teamRole?.name ?? "none" }, `${interaction.user.tag} attempting to leave ${teamRole?.name ?? "no team"}`);
     if (!teamRole) {
       await interaction.editReply({
         embeds: [errorEmbed("Not In a Team", "You are not currently in a team.")],
@@ -134,12 +135,12 @@ const command: Command = {
       );
 
       if (reply.customId === "cancel") {
-        logger.info({ user: interaction.user.tag, team: teamRole.name }, "[leave] User cancelled");
+        logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, "User cancelled");
         await interaction.editReply({ content: "Cancelled.", embeds: [], components: [] });
         return;
       }
 
-      logger.info({ user: interaction.user.tag, team: teamRole.name }, "[leave] User confirmed leave");
+      logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, "User confirmed leave");
       const db = getDb();
       const quizDate = getQuizDate();
       const teamName = teamRole.name.replace("Team: ", "");
@@ -155,7 +156,7 @@ const command: Command = {
         return;
       }
 
-      logger.info({ user: interaction.user.tag, team: teamRole.name }, `[leave] ${interaction.user.tag} left ${teamRole.name}`);
+      logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, `${interaction.user.tag} left ${teamRole.name}`);
       await interaction.editReply({
         content: `You have left ${teamRole.name}.`,
         embeds: [],
@@ -173,7 +174,7 @@ const command: Command = {
       if (isTimeout) {
         await interaction.editReply({ content: "Timed out.", embeds: [], components: [] });
       } else {
-        logger.error({ error: e }, "Leave command error");
+        logger.error({ ...tags, error: e }, "Leave command error");
         await interaction.editReply({
           embeds: [errorEmbed("Error", "Something went wrong.")],
           components: [],

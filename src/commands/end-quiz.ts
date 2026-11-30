@@ -17,6 +17,7 @@ import { notifyAdminChannel } from "../utils/notify-admin.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { command: "end-quiz" };
 const CONFIRMATION_TIMEOUT_MS = 60_000;
 
 const command: Command = {
@@ -69,7 +70,7 @@ const command: Command = {
 
     const quizDate = interaction.options.getString("date") ?? getQuizDate();
 
-    logger.info({ quizDate, guild: interaction.guildId }, `[end-quiz] Ending quiz for ${quizDate}`);
+    logger.info({ ...tags, quizDate, guild: interaction.guildId }, `Ending quiz for ${quizDate}`);
 
     const db = getDb();
 
@@ -119,7 +120,7 @@ const command: Command = {
         });
 
         if (reply.customId === "cancel") {
-          logger.info({ quizDate }, "[end-quiz] User cancelled");
+          logger.info({ ...tags, quizDate }, "User cancelled");
           await interaction.editReply({ content: "Cancelled.", components: [] });
           return;
         }
@@ -129,7 +130,7 @@ const command: Command = {
       }
     }
 
-    logger.info({ quizDate }, "[end-quiz] User confirmed");
+    logger.info({ ...tags, quizDate }, "User confirmed");
     const result = await endQuiz(db, interaction.guild.id, quizDate);
 
     if (!result.ok) {
@@ -140,7 +141,7 @@ const command: Command = {
       return;
     }
 
-    logger.info({ quizDate }, `[end-quiz] Quiz ended for ${quizDate}`);
+    logger.info({ ...tags, quizDate }, `Quiz ended for ${quizDate}`);
     const endedEmbed = successEmbed("Quiz Ended", `Quiz for ${quizDate} has been ended. No further modifications allowed.`);
     await interaction.editReply({ embeds: [endedEmbed], components: [] });
     await notifyAdminChannel(db, interaction.guild, endedEmbed);

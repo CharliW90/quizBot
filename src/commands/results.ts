@@ -15,6 +15,8 @@ import { EMBED_AUTHOR, EMBED_IMAGES, errorEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { command: "results" };
+
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName("results")
@@ -97,7 +99,7 @@ const command: Command = {
     const roundNumber = interaction.options.getInteger("round", true);
     const quizDate = interaction.options.getString("date") ?? getQuizDate();
 
-    logger.info({ roundNumber, quizDate, guild: interaction.guildId }, `[results] Sending round ${roundNumber} for ${quizDate}`);
+    logger.info({ ...tags, roundNumber, quizDate, guild: interaction.guildId }, `Sending round ${roundNumber} for ${quizDate}`);
 
     const db = getDb();
 
@@ -116,8 +118,8 @@ const command: Command = {
 
     const { successes, failures, missingTeams } = result.data;
     logger.info(
-      { roundNumber, successes: successes.length, failures: failures.length, missing: missingTeams.length },
-      `[results] Round ${roundNumber} sent`,
+      { ...tags, roundNumber, successes: successes.length, failures: failures.length, missing: missingTeams.length },
+      `Round ${roundNumber} sent`,
     );
 
     const embed = new EmbedBuilder()

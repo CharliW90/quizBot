@@ -14,6 +14,7 @@ import { errorEmbed, successEmbed } from "../utils/embeds.js";
 import { notifyAdminChannel } from "../utils/notify-admin.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { command: "reset-quiz" };
 const CONFIRMATION_TIMEOUT_MS = 60_000;
 
 const command: Command = {
@@ -62,8 +63,8 @@ const command: Command = {
     }
 
     logger.info(
-      { channels: channelNames.length, roles: teamRoles.length, guild: interaction.guildId },
-      `[reset-quiz] Reset requested (${channelNames.length} channels, ${teamRoles.length} roles)`,
+      { ...tags, channels: channelNames.length, roles: teamRoles.length, guild: interaction.guildId },
+      `Reset requested (${channelNames.length} channels, ${teamRoles.length} roles)`,
     );
 
     const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -87,12 +88,12 @@ const command: Command = {
       });
 
       if (reply.customId === "cancel") {
-        logger.info("[reset-quiz] User cancelled");
+        logger.info(tags, "User cancelled");
         await interaction.editReply({ content: "Cancelled.", components: [] });
         return;
       }
 
-      logger.info("[reset-quiz] User confirmed reset");
+      logger.info(tags, "User confirmed reset");
       await interaction.editReply({ content: "Resetting...", components: [] });
 
       const db = getDb();
@@ -112,8 +113,8 @@ const command: Command = {
 
       const { channelsDeleted, rolesDeleted, captainRolesCleared, teamsRolesCleared, firestoreTeamsDeleted } = result.data;
       logger.info(
-        { channelsDeleted, rolesDeleted, captainRolesCleared, teamsRolesCleared, firestoreTeamsDeleted },
-        "[reset-quiz] Reset complete",
+        { ...tags, channelsDeleted, rolesDeleted, captainRolesCleared, teamsRolesCleared, firestoreTeamsDeleted },
+        "Reset complete",
       );
 
       const lines = [
@@ -132,7 +133,7 @@ const command: Command = {
       if (isTimeout) {
         await interaction.editReply({ content: "Timed out.", components: [] });
       } else {
-        logger.error({ error: e }, "Quiz-reset command error");
+        logger.error({ ...tags, error: e }, "Quiz-reset command error");
         await interaction.editReply({
           embeds: [errorEmbed("Error", "Something went wrong.")],
           components: [],
