@@ -28,6 +28,7 @@ async function main() {
   });
   if (process.env.GUILD_ID) {
     await rest.put(Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, process.env.GUILD_ID), { body: [] });
+    logger.warn("Reset commands for single guild ID, per env.GUILD_ID on the container");
   }
   logger.info(`Registered ${commandData.length} command(s) with Discord`);
 
