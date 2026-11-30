@@ -19,7 +19,7 @@ export function createInteractionHandler(commands: Collection<string, Command>) 
     if (!interaction.isChatInputCommand()) return;
 
     logger.info(
-      { command: interaction.commandName, user: interaction.user?.tag, guild: interaction.guildId },
+      { command: interaction.commandName, user: interaction.user?.globalName ?? interaction.user?.username, guild: interaction.guildId },
       `Command invoked: /${interaction.commandName}`,
     );
 

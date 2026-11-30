@@ -121,7 +121,7 @@ export async function migrateGuild(
   guildId: string,
   dryRun = false,
 ): Promise<Result<MigrateResult>> {
-  logger.info({ guildId, dryRun }, "[migrate] Starting full V3 to V4 migration");
+  logger.info({ guildId, dryRun }, `[migrate] Starting ${dryRun ? "dry run " : ""}full V3 to V4 migration`);
 
   if (dryRun) {
     return dryRunMigration(db, guildId);
