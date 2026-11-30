@@ -4,6 +4,7 @@ import { z } from "zod";
 const envSchema = z.object({
   DISCORD_TOKEN: z.string().min(1),
   DISCORD_CLIENT_ID: z.string().min(1),
+  GUILD_ID: z.string().min(1),
   FIREBASE_PROJECT_ID: z.string().min(1),
 });
 

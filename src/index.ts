@@ -26,6 +26,7 @@ async function main() {
   await rest.put(Routes.applicationCommands(config.DISCORD_CLIENT_ID), {
     body: commandData,
   });
+  await rest.put(Routes.applicationGuildCommands(config.DISCORD_CLIENT_ID, config.GUILD_ID), { body: [] });
   logger.info(`Registered ${commandData.length} command(s) with Discord`);
 
   logger.info("Connecting to Discord gateway...");
