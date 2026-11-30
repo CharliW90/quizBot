@@ -4,6 +4,8 @@ export interface StatusDeps {
   botPermissions: string[];
   requiredPermissions: string[];
   uptimeMs: number;
+  formIds?: Record<string, string>;
+  checkFormAccess?: (formId: string) => Promise<void>;
 }
 
 interface HealthOk {
@@ -21,10 +23,18 @@ export interface PermissionsResult {
   missing: string[];
 }
 
+export interface FormCheckResult {
+  round: string;
+  formId: string;
+  accessible: boolean;
+  reason?: string;
+}
+
 export interface StatusResult {
   firestore: HealthOk | HealthFail;
   formsApi: HealthOk | HealthFail;
   permissions: PermissionsResult;
+  configuredForms: FormCheckResult[];
   uptime: string;
 }
 
@@ -60,6 +70,23 @@ export async function checkStatus(deps: StatusDeps): Promise<StatusResult> {
 
   const missing = deps.requiredPermissions.filter((p) => !deps.botPermissions.includes(p));
 
+  const configuredForms: FormCheckResult[] = [];
+  if (deps.formIds && deps.checkFormAccess) {
+    const entries = Object.entries(deps.formIds).sort(([a], [b]) => Number(a) - Number(b));
+    const results = await Promise.all(
+      entries.map(async ([round, formId]) => {
+        const check = await pingCheck(() => deps.checkFormAccess!(formId));
+        return {
+          round,
+          formId,
+          accessible: check.healthy,
+          ...(!check.healthy && { reason: (check as HealthFail).reason }),
+        };
+      }),
+    );
+    configuredForms.push(...results);
+  }
+
   return {
     firestore,
     formsApi,
@@ -68,6 +95,7 @@ export async function checkStatus(deps: StatusDeps): Promise<StatusResult> {
       granted: deps.botPermissions,
       missing,
     },
+    configuredForms,
     uptime: formatUptime(deps.uptimeMs),
   };
 }
