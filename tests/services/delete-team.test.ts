@@ -223,7 +223,7 @@ describe("deleteTeamByRole", () => {
   });
 
   it("skips Teams and Captain role removal when those roles do not exist", async () => {
-    const { guild, member1, member2 } = mockGuild();
+    const { guild, member1 } = mockGuild();
     guild.roles.cache.find = vi.fn(() => undefined);
     const teamRole = {
       id: "team-role-id",

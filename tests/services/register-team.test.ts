@@ -293,7 +293,7 @@ describe("registerTeam", () => {
   });
 
   it("skips Teams and Captain role assignment when those roles do not exist", async () => {
-    const { guild, captain, member1, input, ctx } = setup();
+    const { guild, captain, input, ctx } = setup();
     guild.roles.cache.find = vi.fn((fn: (r: any) => boolean) => {
       const roles = [{ name: "Quizzy", id: "bot-role-id", delete: vi.fn() }];
       return roles.find(fn);
