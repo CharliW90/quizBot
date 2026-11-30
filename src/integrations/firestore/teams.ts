@@ -3,6 +3,8 @@ import { ok, err, type Result } from "../../utils/result.js";
 import { checkQuizNotEnded } from "./quiz.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 export interface Team {
   name: string;
   captain: string;
@@ -27,7 +29,7 @@ export async function createTeam(
   const record: Team = { ...team, registeredAt: new Date().toISOString() };
 
   await db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(team.name).set(record);
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/teams/${team.name}` }, "Firestore: created team");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${team.name}` }, "Created team");
 
   return ok(record);
 }
@@ -78,7 +80,7 @@ export async function deleteTeam(
   }
 
   await docRef.delete();
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/teams/${teamName}` }, "Firestore: deleted team");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${teamName}` }, "Deleted team");
   return ok(undefined);
 }
 
@@ -100,6 +102,6 @@ export async function updateTeam(
   }
 
   await docRef.update(fields);
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/teams/${teamName}`, fields: Object.keys(fields) }, "Firestore: updated team");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${teamName}`, fields: Object.keys(fields) }, "Updated team");
   return ok(undefined);
 }

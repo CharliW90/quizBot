@@ -2,6 +2,8 @@ import type { Firestore } from "firebase-admin/firestore";
 import { ok, err, type Result } from "../../utils/result.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 export type FormIds = Record<string, string>;
 
 export interface SetFormIdResult {
@@ -64,7 +66,7 @@ export async function setFormId(
   const previousFormId = isOverwrite ? existing[String(roundNumber)] : null;
 
   await configDoc(db, guildId).set({ [String(roundNumber)]: formId }, { merge: true });
-  logger.info({ path: `guilds/${guildId}/config/forms`, roundNumber, formId }, "Firestore: set form ID");
+  logger.info({ ...tags, path: `guilds/${guildId}/config/forms`, roundNumber, formId }, "Set form ID");
 
   return ok({ overwritten: isOverwrite, previousFormId });
 }
@@ -79,6 +81,6 @@ export async function getAdminChannel(db: Firestore, guildId: string): Promise<R
 
 export async function setAdminChannel(db: Firestore, guildId: string, channelId: string): Promise<Result<void>> {
   await settingsDoc(db, guildId).set({ adminChannelId: channelId }, { merge: true });
-  logger.info({ path: `guilds/${guildId}/config/settings`, channelId }, "Firestore: set admin channel");
+  logger.info({ ...tags, path: `guilds/${guildId}/config/settings`, channelId }, "Set admin channel");
   return ok(undefined);
 }

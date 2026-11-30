@@ -17,6 +17,7 @@ import { EMBED_AUTHOR, errorEmbed, successEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { command: "team" };
 const CONFIRMATION_TIMEOUT_MS = 60_000;
 
 const command: Command = {
@@ -171,8 +172,8 @@ const command: Command = {
     const subcommand = interaction.options.getSubcommand();
 
     logger.info(
-      { subcommand, teamName, members: members.map((m) => m.user.tag) },
-      `[team] ${subcommand} on "${teamName}" - members: ${members.map((m) => m.user.tag).join(", ")}`,
+      { ...tags, subcommand, teamName, members: members.map((m) => m.user.tag) },
+      `${subcommand} on "${teamName}" - members: ${members.map((m) => m.user.tag).join(", ")}`,
     );
 
     // Confirmation embed
@@ -209,12 +210,12 @@ const command: Command = {
       );
 
       if (reply.customId === "cancel") {
-        logger.info({ subcommand, teamName }, `[team] User cancelled ${subcommand}`);
+        logger.info({ ...tags, subcommand, teamName }, `User cancelled ${subcommand}`);
         await interaction.editReply({ content: "Action cancelled.", embeds: [], components: [] });
         return;
       }
 
-      logger.info({ subcommand, teamName }, `[team] User confirmed ${subcommand}`);
+      logger.info({ ...tags, subcommand, teamName }, `User confirmed ${subcommand}`);
       await interaction.editReply({ content: "Updating team...", embeds: [], components: [] });
 
       const ctx = { guild, db, quizDate, teamName, teamRole };
@@ -239,7 +240,7 @@ const command: Command = {
         return;
       }
 
-      logger.info({ subcommand, teamName }, `[team] ${subcommand} complete for "${teamName}"`);
+      logger.info({ ...tags, subcommand, teamName }, `${subcommand} complete for "${teamName}"`);
 
       const memberNames = members.map((m) => `${m}`).join(", ");
       const summary = formatSuccessSummary(subcommand, teamRole.name, memberNames);
@@ -257,7 +258,7 @@ const command: Command = {
           components: [],
         });
       } else {
-        logger.error({ error: e }, "Team command error");
+        logger.error({ ...tags, error: e }, "Team command error");
         await interaction.editReply({
           embeds: [errorEmbed("Error", "Something went wrong. Please try again.")],
           components: [],

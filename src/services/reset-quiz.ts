@@ -9,6 +9,8 @@ import { getQuiz } from "../integrations/firestore/quiz.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { service: "reset-quiz" };
+
 interface ResetQuizInput {
   db: Firestore;
   guildId: string;
@@ -39,7 +41,7 @@ export function discoverTeamRoles(guild: Guild): Role[] {
 
 export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuizResult>> {
   const { db, guildId, guild } = input;
-  logger.info({ guildId }, "[reset-quiz] Starting server-state-driven reset");
+  logger.info({ ...tags, guildId }, "Starting server-state-driven reset");
 
   let channelsDeleted = 0;
   let rolesDeleted = 0;
@@ -56,7 +58,7 @@ export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuiz
         await channel.delete();
         channelsDeleted++;
       } catch (e) {
-        logger.warn({ error: e, channelId: channel.id }, "Failed to delete channel during reset");
+        logger.warn({ ...tags, error: e, channelId: channel.id }, "Failed to delete channel during reset");
       }
     }
   }
@@ -67,7 +69,7 @@ export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuiz
       await role.delete();
       rolesDeleted++;
     } catch (e) {
-      logger.warn({ error: e, roleId: role.id }, "Failed to delete role during reset");
+      logger.warn({ ...tags, error: e, roleId: role.id }, "Failed to delete role during reset");
     }
   }
 
@@ -80,7 +82,7 @@ export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuiz
         await member.roles.remove(captainRole);
         captainRolesCleared++;
       } catch (e) {
-        logger.warn({ error: e, memberId: member.id }, "Failed to remove captain role");
+        logger.warn({ ...tags, error: e, memberId: member.id }, "Failed to remove captain role");
       }
     }
   }
@@ -93,7 +95,7 @@ export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuiz
         await member.roles.remove(teamsRole);
         teamsRolesCleared++;
       } catch (e) {
-        logger.warn({ error: e, memberId: member.id }, "Failed to remove Teams role");
+        logger.warn({ ...tags, error: e, memberId: member.id }, "Failed to remove Teams role");
       }
     }
   }
@@ -116,17 +118,17 @@ export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuiz
       await deleteAllMembers(db, guildId, quizDate);
       firestoreMembersDeleted = true;
     } else if (quizResult.ok && quizResult.data.status === "ended") {
-      logger.info({ quizDate }, "[reset-quiz] Quiz is ended - skipping Firestore cleanup");
+      logger.info({ ...tags, quizDate }, "Quiz is ended - skipping Firestore cleanup");
     } else {
-      logger.info({ quizDate }, "[reset-quiz] No quiz session for today - Firestore cleanup skipped");
+      logger.info({ ...tags, quizDate }, "No quiz session for today - Firestore cleanup skipped");
     }
   } catch (e) {
-    logger.warn({ error: e, quizDate }, "[reset-quiz] Firestore cleanup failed (non-fatal)");
+    logger.warn({ ...tags, error: e, quizDate }, "Firestore cleanup failed (non-fatal)");
   }
 
   logger.info(
-    { channelsDeleted, rolesDeleted, captainRolesCleared, teamsRolesCleared, firestoreTeamsDeleted },
-    "[reset-quiz] Reset complete",
+    { ...tags, channelsDeleted, rolesDeleted, captainRolesCleared, teamsRolesCleared, firestoreTeamsDeleted },
+    "Reset complete",
   );
 
   return ok({

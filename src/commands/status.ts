@@ -12,6 +12,7 @@ import { EmbedBuilder } from "discord.js";
 import { EMBED_AUTHOR } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { command: "status" };
 const REQUIRED_PERMISSIONS = ["ManageChannels", "ManageRoles"];
 
 function statusLine(label: string, healthy: boolean, detail: string): string {
@@ -77,6 +78,7 @@ const command: Command = {
 
     const result = await checkStatus({
       pingFirestore: async () => {
+        logger.info({ ...tags, integration: "firestore" }, "Pinging Firestore");
         await db.listCollections();
       },
       pingFormsApi: async () => {
@@ -94,8 +96,8 @@ const command: Command = {
     });
 
     logger.info(
-      { firestore: result.firestore.healthy, forms: result.formsApi.healthy, permissions: result.permissions.healthy },
-      `[status] Health check - Firestore: ${result.firestore.healthy ? "ok" : "down"}, Forms: ${result.formsApi.healthy ? "ok" : "down"}, Permissions: ${result.permissions.healthy ? "ok" : "missing"}`,
+      { ...tags, firestore: result.firestore.healthy, forms: result.formsApi.healthy, permissions: result.permissions.healthy },
+      `Health check - Firestore: ${result.firestore.healthy ? "ok" : "down"}, Forms: ${result.formsApi.healthy ? "ok" : "down"}, Permissions: ${result.permissions.healthy ? "ok" : "missing"}`,
     );
 
     await interaction.editReply({ embeds: [formatResult(result)] });

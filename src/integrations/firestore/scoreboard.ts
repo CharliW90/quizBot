@@ -3,6 +3,8 @@ import { ok, err, type Result } from "../../utils/result.js";
 import { checkQuizNotEnded } from "./quiz.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 export interface ScoreboardEntry {
   rounds: number[];
   total: number;
@@ -44,7 +46,7 @@ export async function addScoreboard(
     await docRef.update({ scoreboard: { current: scoreboard, history: [] } });
   }
 
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}`, teamCount: Object.keys(scoreboard).length }, "Firestore: updated scoreboard");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}`, teamCount: Object.keys(scoreboard).length }, "Updated scoreboard");
 
   return ok(undefined);
 }

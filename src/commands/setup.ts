@@ -14,6 +14,7 @@ import { errorEmbed, successEmbed } from "../utils/embeds.js";
 import { notifyAdminChannel } from "../utils/notify-admin.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { command: "setup" };
 const CONFIRMATION_TIMEOUT_MS = 60_000;
 
 async function resolveChannelLabel(guild: ChatInputCommandInteraction["guild"], channelId: string): Promise<string> {
@@ -64,7 +65,7 @@ async function handleForm(interaction: ChatInputCommandInteraction) {
     }
 
     await setAdminChannel(db, guild.id, interaction.channelId);
-    logger.info({ guildId: guild.id, channelId: interaction.channelId }, "[setup] Admin channel set during form setup");
+    logger.info({ ...tags, guildId: guild.id, channelId: interaction.channelId }, "Admin channel set during form setup");
 
     await interaction.editReply({ content: "Admin channel set. Configuring form...", components: [] });
   } else {
@@ -74,7 +75,7 @@ async function handleForm(interaction: ChatInputCommandInteraction) {
   const roundNumber = interaction.options.getInteger("round", true);
   const formInput = interaction.options.getString("form_id", true);
 
-  logger.info({ roundNumber, formId: formInput, guild: guild.id }, `[setup] Configuring round ${roundNumber}`);
+  logger.info({ ...tags, roundNumber, formId: formInput, guild: guild.id }, `Configuring round ${roundNumber}`);
 
   const result = await setFormId(db, guild.id, roundNumber, formInput);
 
@@ -88,7 +89,7 @@ async function handleForm(interaction: ChatInputCommandInteraction) {
     ? `Round ${roundNumber} form ID overwritten (was: \`${previousFormId}\`)`
     : `Round ${roundNumber} configured successfully`;
 
-  logger.info({ roundNumber, overwritten }, `[setup] Round ${roundNumber} configured${overwritten ? " (overwritten)" : ""}`);
+  logger.info({ ...tags, roundNumber, overwritten }, `Round ${roundNumber} configured${overwritten ? " (overwritten)" : ""}`);
 
   await interaction.editReply({ embeds: [successEmbed("Quiz Setup", description)] });
   await notifyAdminChannel(db, guild, successEmbed("Quiz Setup", description));
@@ -147,7 +148,7 @@ async function handleAdminChannel(interaction: ChatInputCommandInteraction) {
   }
 
   await setAdminChannel(db, guild.id, newChannelId);
-  logger.info({ guildId: guild.id, channelId: newChannelId }, "[setup] Admin channel updated");
+  logger.info({ ...tags, guildId: guild.id, channelId: newChannelId }, "Admin channel updated");
 
   await interaction.editReply({
     embeds: [successEmbed("Admin Channel Set", `Admin notifications will now be posted in <#${newChannelId}>.`)],

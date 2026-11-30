@@ -13,6 +13,8 @@ import { errorEmbed, successEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
+const tags = { command: "fetch-responses" };
+
 const command: Command = {
   data: new SlashCommandBuilder()
     .setName("fetch-responses")
@@ -61,7 +63,7 @@ const command: Command = {
 
     const roundNumber = interaction.options.getInteger("round", true);
 
-    logger.info({ roundNumber, guild: interaction.guildId }, `[fetch-responses] Fetching round ${roundNumber}`);
+    logger.info({ ...tags, roundNumber, guild: interaction.guildId }, `Fetching round ${roundNumber}`);
 
     const db = getDb();
     const formsClient = createFormsClient();
@@ -81,7 +83,7 @@ const command: Command = {
     }
 
     const teamCount = Object.keys(result.data.responses).length;
-    logger.info({ roundNumber, teamCount }, `[fetch-responses] Round ${roundNumber} fetched - ${teamCount} responses stored`);
+    logger.info({ ...tags, roundNumber, teamCount }, `Round ${roundNumber} fetched - ${teamCount} responses stored`);
     const description = `Round ${roundNumber} fetched - ${teamCount} team response${teamCount !== 1 ? "s" : ""} stored.`;
 
     if (interaction.channel && "send" in interaction.channel) {

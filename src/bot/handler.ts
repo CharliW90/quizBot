@@ -2,6 +2,8 @@ import { Collection, Interaction, MessageFlags } from "discord.js";
 import { logger } from "../utils/logger.js";
 import type { Command } from "./types.js";
 
+const tags = { component: "handler" };
+
 export function createInteractionHandler(commands: Collection<string, Command>) {
   return async (interaction: Interaction) => {
     if (interaction.isAutocomplete()) {
@@ -11,7 +13,7 @@ export function createInteractionHandler(commands: Collection<string, Command>) 
       try {
         await command.autocomplete(interaction);
       } catch (error) {
-        logger.error({ error, command: interaction.commandName }, "Autocomplete failed");
+        logger.error({ ...tags, error, command: interaction.commandName }, "Autocomplete failed");
       }
       return;
     }
@@ -19,7 +21,7 @@ export function createInteractionHandler(commands: Collection<string, Command>) 
     if (!interaction.isChatInputCommand()) return;
 
     logger.info(
-      { command: interaction.commandName, user: interaction.user?.tag, guild: interaction.guildId },
+      { ...tags, command: interaction.commandName, user: interaction.user?.globalName ?? interaction.user?.username, guild: interaction.guildId },
       `Command invoked: /${interaction.commandName}`,
     );
 
@@ -36,7 +38,7 @@ export function createInteractionHandler(commands: Collection<string, Command>) 
     try {
       await command.execute(interaction);
     } catch (error) {
-      logger.error({ error, command: interaction.commandName }, "Command execution failed");
+      logger.error({ ...tags, error, command: interaction.commandName }, "Command execution failed");
 
       const content = "An unexpected error occurred. Please try again later.";
 

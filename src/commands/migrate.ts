@@ -11,6 +11,8 @@ import { migrateGuild, type QuizDetail } from "../services/migrate/migrate-guild
 import { errorEmbed, successEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { command: "migrate" };
+
 const STATUS_ICON = {
   ok: "✅",
   warning: "⚠️",
@@ -65,7 +67,7 @@ const command: Command = {
     const db = getDb();
     const dryRun = interaction.options.getBoolean("dry_run") ?? false;
 
-    logger.info({ guildId, dryRun }, "[migrate] Starting migration");
+    logger.info({ ...tags, guildId, dryRun }, `Starting ${dryRun ? "dry run " : ""}migration`);
     const result = await migrateGuild(db, guildId, dryRun);
 
     if (!result.ok) {
@@ -74,7 +76,7 @@ const command: Command = {
     }
 
     const { quizzesMigrated, totalTeams, totalRounds, usersMigrated } = result.data;
-    logger.info({ quizzesMigrated, totalTeams, totalRounds, usersMigrated, dryRun }, "[migrate] Migration complete");
+    logger.info({ ...tags, quizzesMigrated, totalTeams, totalRounds, usersMigrated, dryRun }, `${dryRun ? "Dry run " : ""}migration complete`);
 
     if (dryRun && result.data.quizDetails) {
       await interaction.editReply({

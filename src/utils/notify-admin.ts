@@ -3,6 +3,8 @@ import type { EmbedBuilder, Guild } from "discord.js";
 import { getAdminChannel } from "../integrations/firestore/guild-config.js";
 import { logger } from "./logger.js";
 
+const tags = { service: "notify-admin" };
+
 export async function notifyAdminChannel(
   db: Firestore,
   guild: Guild,
@@ -14,11 +16,11 @@ export async function notifyAdminChannel(
   try {
     const channel = await guild.channels.fetch(result.data);
     if (!channel || !("send" in channel)) {
-      logger.warn({ guildId: guild.id, channelId: result.data }, "[notify-admin] Admin channel missing or not text-based");
+      logger.warn({ ...tags, guildId: guild.id, channelId: result.data }, "Admin channel missing or not text-based");
       return;
     }
     await channel.send({ embeds: [embed] });
   } catch {
-    logger.warn({ guildId: guild.id, channelId: result.data }, "[notify-admin] Failed to send to admin channel");
+    logger.warn({ ...tags, guildId: guild.id, channelId: result.data }, "Failed to send to admin channel");
   }
 }

@@ -10,6 +10,8 @@ import type { Team } from "../integrations/firestore/teams.js";
 import { EMBED_AUTHOR, EMBED_IMAGES, getMedalUrl } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { service: "send-round" };
+
 export interface SendSuccess {
   teamName: string;
   formName: string;
@@ -64,7 +66,7 @@ function buildTeamEmbed(
 
 export async function sendRound(input: SendRoundInput): Promise<Result<SendRoundResult>> {
   const { db, guildId, quizDate, roundNumber, guild } = input;
-  logger.info({ roundNumber, guildId }, "[send-round] Starting send");
+  logger.info({ ...tags, roundNumber, guildId }, "Starting send");
 
   const roundResult = await getRound(db, guildId, quizDate, roundNumber);
   if (!roundResult.ok) return roundResult;
@@ -90,7 +92,7 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
     if (!team) {
       const reason = `"${formName}" not registered - use /correction to fix`;
       failures.push({ teamName: resolvedName, reason });
-      logger.warn({ teamName: resolvedName, reason }, "[send-round] Failed to send to team");
+      logger.warn({ ...tags, teamName: resolvedName, reason }, "Failed to send to team");
       continue;
     }
 
@@ -99,19 +101,19 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
       if (!channel || !("send" in channel)) {
         const reason = "Text channel no longer exists or bot cannot access it";
         failures.push({ teamName: resolvedName, reason });
-        logger.warn({ teamName: resolvedName, reason }, "[send-round] Failed to send to team");
+        logger.warn({ ...tags, teamName: resolvedName, reason }, "Failed to send to team");
         continue;
       }
 
       const embed = buildTeamEmbed(resolvedName, roundNumber, response, team.color);
       await channel.send({ embeds: [embed] });
       successes.push({ teamName: resolvedName, formName });
-      logger.info({ teamName: resolvedName, roundNumber }, "[send-round] Sent results to team");
+      logger.info({ ...tags, teamName: resolvedName, roundNumber }, "Sent results to team");
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Unknown error";
       const reason = `Failed to send to channel: ${message}`;
       failures.push({ teamName: resolvedName, reason });
-      logger.warn({ teamName: resolvedName, reason }, "[send-round] Failed to send to team");
+      logger.warn({ ...tags, teamName: resolvedName, reason }, "Failed to send to team");
     }
   }
 
@@ -125,8 +127,8 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
 
   if (missingTeams.length > 0) {
     logger.warn(
-      { roundNumber, missingTeams: missingTeams.map((m) => m.teamName) },
-      "[send-round] Registered teams did not receive results",
+      { ...tags, roundNumber, missingTeams: missingTeams.map((m) => m.teamName) },
+      "Registered teams did not receive results",
     );
   }
 
@@ -134,7 +136,7 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
     await publishRound(db, guildId, quizDate, roundNumber);
   }
 
-  logger.info({ roundNumber, successes: successes.length, failures: failures.length, missing: missingTeams.length }, "[send-round] Send complete");
+  logger.info({ ...tags, roundNumber, successes: successes.length, failures: failures.length, missing: missingTeams.length }, "Send complete");
 
   return ok({ successes, failures, missingTeams });
 }

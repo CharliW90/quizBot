@@ -16,6 +16,8 @@ import { setAlias } from "../integrations/firestore/aliases.js";
 import { addTeamMember } from "../integrations/firestore/users.js";
 import { logger } from "../utils/logger.js";
 
+const tags = { service: "register-team" };
+
 export interface RegisterTeamInput {
   teamName: string;
   captain: GuildMember;
@@ -59,7 +61,7 @@ export async function registerTeam(
       mentionable: true,
     });
     history.push({ type: "role", resource: role });
-    logger.info({ teamName: input.teamName, roleId: role.id }, "[register] Created team role");
+    logger.info({ ...tags, teamName: input.teamName, roleId: role.id }, "Created team role");
 
     // 2. Assign roles
     const teamsRole = ctx.guild.roles.cache.find((r) => r.name === "Teams");
@@ -100,7 +102,7 @@ export async function registerTeam(
       permissionOverwrites,
     });
     history.push({ type: "channel", resource: textChannel as TextChannel });
-    logger.info({ teamName: input.teamName, channelName: textifiedName }, "[register] Created text channel");
+    logger.info({ ...tags, teamName: input.teamName, channelName: textifiedName }, "Created text channel");
 
     // 6. Create voice channel
     const voiceChannel = await ctx.guild.channels.create({
@@ -110,7 +112,7 @@ export async function registerTeam(
       permissionOverwrites,
     });
     history.push({ type: "channel", resource: voiceChannel as VoiceChannel });
-    logger.info({ teamName: input.teamName, channelName: input.teamName }, "[register] Created voice channel");
+    logger.info({ ...tags, teamName: input.teamName, channelName: input.teamName }, "Created voice channel");
 
     // 7. Firestore: create team record
     const teamResult = await createTeam(ctx.db, ctx.guild.id, ctx.quizDate, {
@@ -126,7 +128,7 @@ export async function registerTeam(
       await undo(history);
       return teamResult;
     }
-    logger.info({ teamName: input.teamName }, "[register] Firestore team record created");
+    logger.info({ ...tags, teamName: input.teamName }, "Firestore team record created");
 
     // 8. Firestore: set alias if textified name differs
     if (textifiedName !== input.teamName.toLowerCase()) {
@@ -163,7 +165,7 @@ export async function registerTeam(
     );
     await Promise.all(userWrites);
 
-    logger.info({ teamName: input.teamName, memberCount: allMembers.length }, "[register] Registration complete");
+    logger.info({ ...tags, teamName: input.teamName, memberCount: allMembers.length }, "Registration complete");
 
     return ok({
       role,
@@ -172,7 +174,7 @@ export async function registerTeam(
       textifiedName,
     });
   } catch (error) {
-    logger.error({ error }, "Registration failed - rolling back");
+    logger.error({ ...tags, error }, "Registration failed - rolling back");
     await undo(history);
     const message = error instanceof Error ? error.message : "Registration failed";
     return err(message);
@@ -180,12 +182,12 @@ export async function registerTeam(
 }
 
 async function undo(history: Undoable[]): Promise<void> {
-  logger.info({ steps: history.length }, "[register] Rolling back registration");
+  logger.info({ ...tags, steps: history.length }, "Rolling back registration");
   for (const entry of history.reverse()) {
     try {
       await entry.resource.delete();
     } catch (undoError) {
-      logger.error({ undoError, type: entry.type }, "Rollback step failed");
+      logger.error({ ...tags, undoError, type: entry.type }, "Rollback step failed");
     }
   }
 }

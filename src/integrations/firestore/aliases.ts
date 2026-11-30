@@ -3,6 +3,8 @@ import { ok, type Result } from "../../utils/result.js";
 import { checkQuizNotEnded } from "./quiz.js";
 import { logger } from "../../utils/logger.js";
 
+const tags = { integration: "firestore" };
+
 function aliasesDocPath(guildId: string, quizDate: string) {
   return `guilds/${guildId}/quizzes/${quizDate}/maps/teamsAliases`;
 }
@@ -26,7 +28,7 @@ export async function setAlias(
     await docRef.update({ [alias]: teamName });
   }
 
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsAliases`, alias, teamName }, "Firestore: set alias");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsAliases`, alias, teamName }, "Set alias");
 
   return ok(undefined);
 }
@@ -73,7 +75,7 @@ export async function deleteAllAliases(
 
   if (snapshot.exists) {
     await docRef.delete();
-    logger.info({ path: aliasesDocPath(guildId, quizDate) }, "Firestore: deleted all aliases");
+    logger.info({ ...tags, path: aliasesDocPath(guildId, quizDate) }, "Deleted all aliases");
   }
 
   return ok(undefined);
@@ -108,6 +110,6 @@ export async function deleteAliasesForTeam(
   }
 
   await docRef.set(updated);
-  logger.info({ path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsAliases`, teamName, deletedCount: deletedAliases.length }, "Firestore: deleted aliases for team");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/maps/teamsAliases`, teamName, deletedCount: deletedAliases.length }, "Deleted aliases for team");
   return ok(deletedAliases);
 }

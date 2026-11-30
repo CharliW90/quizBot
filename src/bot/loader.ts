@@ -15,6 +15,8 @@ function isValidCommand(value: unknown): value is Command {
   );
 }
 
+const tags = { component: "loader" };
+
 export async function loadCommands(commandsDir: string): Promise<Collection<string, Command>> {
   const commands = new Collection<string, Command>();
 
@@ -31,12 +33,12 @@ export async function loadCommands(commandsDir: string): Promise<Collection<stri
     const command = mod.default;
 
     if (!isValidCommand(command)) {
-      logger.warn(`Skipping ${entry.name}: no valid command export`);
+      logger.warn({ ...tags, file: entry.name }, `Skipping ${entry.name}: no valid command export`);
       continue;
     }
 
     commands.set(command.data.name, command);
-    logger.info(`Loaded command: ${command.data.name}`);
+    logger.info({ ...tags, command: command.data.name }, `Loaded command: ${command.data.name}`);
   }
 
   return commands;
