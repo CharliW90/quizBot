@@ -24,7 +24,6 @@ vi.mock("../../src/utils/config.js", () => ({
   loadConfig: () => ({
     DISCORD_TOKEN: "fake-token",
     DISCORD_CLIENT_ID: "123456",
-    GUILD_ID: "789",
     FIREBASE_PROJECT_ID: "test",
   }),
 }));
