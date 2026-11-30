@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { getFormIds, setFormId } from "../../../src/integrations/firestore/guild-config.js";
+import { getFormIds, setFormId, getAdminChannel, setAdminChannel } from "../../../src/integrations/firestore/guild-config.js";
 
 function mockFirestore() {
   const store: Record<string, Record<string, unknown>> = {};
@@ -167,6 +167,52 @@ describe("guild-config", () => {
       if (!result.ok) {
         expect(result.error).toContain("Could not extract");
       }
+    });
+  });
+
+  describe("getAdminChannel", () => {
+    it("returns null when no settings exist", async () => {
+      const result = await getAdminChannel(db as any, "guild-1");
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.data).toBeNull();
+    });
+
+    it("returns null when settings exist but adminChannelId is missing", async () => {
+      db._store["guilds/guild-1/config/settings"] = { somethingElse: "value" };
+
+      const result = await getAdminChannel(db as any, "guild-1");
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.data).toBeNull();
+    });
+
+    it("returns stored channel ID", async () => {
+      db._store["guilds/guild-1/config/settings"] = { adminChannelId: "ch-123" };
+
+      const result = await getAdminChannel(db as any, "guild-1");
+
+      expect(result.ok).toBe(true);
+      if (result.ok) expect(result.data).toBe("ch-123");
+    });
+  });
+
+  describe("setAdminChannel", () => {
+    it("stores the admin channel ID", async () => {
+      const result = await setAdminChannel(db as any, "guild-1", "ch-456");
+
+      expect(result.ok).toBe(true);
+      expect(db._store["guilds/guild-1/config/settings"]).toEqual({ adminChannelId: "ch-456" });
+    });
+
+    it("preserves other settings when setting admin channel", async () => {
+      db._store["guilds/guild-1/config/settings"] = { otherSetting: "keep" };
+
+      await setAdminChannel(db as any, "guild-1", "ch-789");
+
+      const stored = db._store["guilds/guild-1/config/settings"];
+      expect(stored.adminChannelId).toBe("ch-789");
+      expect(stored.otherSetting).toBe("keep");
     });
   });
 });

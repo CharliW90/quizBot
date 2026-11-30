@@ -292,6 +292,21 @@ describe("registerTeam", () => {
     });
   });
 
+  it("skips Teams and Captain role assignment when those roles do not exist", async () => {
+    const { guild, captain, input, ctx } = setup();
+    guild.roles.cache.find = vi.fn((fn: (r: any) => boolean) => {
+      const roles = [{ name: "Quizzy", id: "bot-role-id", delete: vi.fn() }];
+      return roles.find(fn);
+    });
+
+    const result = await registerTeam(input, ctx);
+
+    expect(result.ok).toBe(true);
+    const captainAddCalls = captain.roles.add.mock.calls.map((c: any[]) => c[0]);
+    expect(captainAddCalls).not.toContainEqual(expect.objectContaining({ name: "Teams" }));
+    expect(captainAddCalls).not.toContainEqual(expect.objectContaining({ name: "Team Captain" }));
+  });
+
   it("omits bot role from channel permissions when bot role is not found", async () => {
     const { guild, input, ctx } = setup();
     guild.roles.cache.find = vi.fn((fn: (r: any) => boolean) => {

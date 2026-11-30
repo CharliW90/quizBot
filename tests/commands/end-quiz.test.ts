@@ -13,9 +13,16 @@ vi.mock("../../src/integrations/firestore/scoreboard.js", () => ({
   getScoreboard: vi.fn(),
 }));
 
+vi.mock("../../src/utils/notify-admin.js", () => ({
+  notifyAdminChannel: vi.fn(),
+}));
+
 import { endQuiz, listQuizzes } from "../../src/integrations/firestore/quiz.js";
 import { getScoreboard } from "../../src/integrations/firestore/scoreboard.js";
+import { notifyAdminChannel } from "../../src/utils/notify-admin.js";
 import command from "../../src/commands/end-quiz.js";
+
+const mockNotifyAdmin = vi.mocked(notifyAdminChannel);
 
 const mockEndQuiz = vi.mocked(endQuiz);
 const mockGetScoreboard = vi.mocked(getScoreboard);
@@ -58,6 +65,7 @@ describe("/end-quiz", () => {
     expect(mockEndQuiz).toHaveBeenCalledWith("mock-db", "guild-1", expect.any(String));
     const lastEdit = interaction.editReply.mock.calls.at(-1)[0];
     expect(lastEdit.embeds[0].data.description).toContain("ended");
+    expect(mockNotifyAdmin).toHaveBeenCalled();
   });
 
   it("uses provided date instead of today", async () => {

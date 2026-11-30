@@ -13,6 +13,10 @@ function configDoc(db: Firestore, guildId: string) {
   return db.collection(`guilds/${guildId}/config`).doc("forms");
 }
 
+function settingsDoc(db: Firestore, guildId: string) {
+  return db.collection(`guilds/${guildId}/config`).doc("settings");
+}
+
 function extractFormId(input: string): Result<string> {
   if (input.startsWith("https://")) {
     const match = input.match(/\/forms\/d\/([a-zA-Z0-9_-]+)/);
@@ -63,4 +67,18 @@ export async function setFormId(
   logger.info({ path: `guilds/${guildId}/config/forms`, roundNumber, formId }, "Firestore: set form ID");
 
   return ok({ overwritten: isOverwrite, previousFormId });
+}
+
+export async function getAdminChannel(db: Firestore, guildId: string): Promise<Result<string | null>> {
+  const snapshot = await settingsDoc(db, guildId).get();
+  if (!snapshot.exists) return ok(null);
+  const data = snapshot.data() as Record<string, unknown>;
+  const channelId = data.adminChannelId;
+  return ok(typeof channelId === "string" ? channelId : null);
+}
+
+export async function setAdminChannel(db: Firestore, guildId: string, channelId: string): Promise<Result<void>> {
+  await settingsDoc(db, guildId).set({ adminChannelId: channelId }, { merge: true });
+  logger.info({ path: `guilds/${guildId}/config/settings`, channelId }, "Firestore: set admin channel");
+  return ok(undefined);
 }

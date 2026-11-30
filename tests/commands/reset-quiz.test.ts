@@ -10,8 +10,15 @@ vi.mock("../../src/services/reset-quiz.js", () => ({
   discoverTeamRoles: vi.fn(),
 }));
 
+vi.mock("../../src/utils/notify-admin.js", () => ({
+  notifyAdminChannel: vi.fn(),
+}));
+
 import { resetQuiz, discoverQuizTeamCategory, discoverTeamRoles } from "../../src/services/reset-quiz.js";
+import { notifyAdminChannel } from "../../src/utils/notify-admin.js";
 import command from "../../src/commands/reset-quiz.js";
+
+const mockNotifyAdmin = vi.mocked(notifyAdminChannel);
 
 const mockResetQuiz = vi.mocked(resetQuiz);
 const mockDiscoverCategory = vi.mocked(discoverQuizTeamCategory);
@@ -71,6 +78,7 @@ describe("/reset-quiz", () => {
     expect(mockResetQuiz).toHaveBeenCalled();
     const lastEdit = interaction.editReply.mock.calls.at(-1)[0];
     expect(lastEdit.embeds[0].data.description).toContain("2 roles");
+    expect(mockNotifyAdmin).toHaveBeenCalled();
   });
 
   it("cancels without resetting", async () => {

@@ -94,6 +94,8 @@ const command: Command = {
       return;
     }
 
+    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+
     const incorrectName = interaction.options.getString("incorrect", true);
     const correctName = interaction.options.getString("correct", true);
 
@@ -111,9 +113,8 @@ const command: Command = {
     });
 
     if (!result.ok) {
-      await interaction.reply({
+      await interaction.editReply({
         embeds: [errorEmbed("Correction Error", result.error)],
-        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -125,10 +126,10 @@ const command: Command = {
 
     const description = `"${incorrectName}" renamed to "${correctName}" in ${result.data.roundsCorrected} round${result.data.roundsCorrected !== 1 ? "s" : ""}. Alias saved for future fetches.`;
 
-    await interaction.reply({
-      embeds: [successEmbed("Team Name Corrected", description)],
-      flags: MessageFlags.Ephemeral,
-    });
+    if (interaction.channel && "send" in interaction.channel) {
+      await interaction.channel.send({ embeds: [successEmbed("Team Name Corrected", description)] });
+    }
+    await interaction.deleteReply();
   },
 };
 

@@ -151,7 +151,10 @@ const command: Command = {
       embed.setDescription("No team responses found for this round.");
     }
 
-    await interaction.editReply({ embeds: [embed] });
+    if (interaction.channel && "send" in interaction.channel) {
+      await interaction.channel.send({ embeds: [embed] });
+    }
+    await interaction.deleteReply();
   },
 };
 

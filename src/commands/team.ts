@@ -13,7 +13,7 @@ import type { Command } from "../bot/types.js";
 import { getDb } from "../integrations/firestore/client.js";
 import { getTeam } from "../integrations/firestore/teams.js";
 import { addMembers, removeMembers, promoteToCaptain } from "../services/team-members.js";
-import { EMBED_AUTHOR, errorEmbed } from "../utils/embeds.js";
+import { EMBED_AUTHOR, errorEmbed, successEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
 import { getQuizDate } from "../utils/quiz-date.js";
 
@@ -240,7 +240,14 @@ const command: Command = {
       }
 
       logger.info({ subcommand, teamName }, `[team] ${subcommand} complete for "${teamName}"`);
-      await interaction.editReply({ content: "Done." });
+
+      const memberNames = members.map((m) => `${m}`).join(", ");
+      const summary = formatSuccessSummary(subcommand, teamRole.name, memberNames);
+
+      if (interaction.channel && "send" in interaction.channel) {
+        await interaction.channel.send({ embeds: [successEmbed(summary.title, summary.description)] });
+      }
+      await interaction.deleteReply();
     } catch (e: unknown) {
       const isTimeout = e instanceof Error && e.message.includes("reason: time");
       if (isTimeout) {
@@ -259,6 +266,19 @@ const command: Command = {
     }
   },
 };
+
+function formatSuccessSummary(subcommand: string, roleName: string, memberNames: string): { title: string; description: string } {
+  switch (subcommand) {
+    case "add-member":
+      return { title: `Members Added to ${roleName}`, description: memberNames };
+    case "remove-member":
+      return { title: `Members Removed from ${roleName}`, description: memberNames };
+    case "promote-to-captain":
+      return { title: `New Captain for ${roleName}`, description: memberNames };
+    default:
+      return { title: `${roleName} Updated`, description: memberNames };
+  }
+}
 
 function formatSubcommandLabel(subcommand: string): string {
   switch (subcommand) {

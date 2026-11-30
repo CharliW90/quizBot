@@ -37,8 +37,10 @@ function mockInteraction(round: number) {
       }),
       getString: vi.fn(() => null),
     },
+    channel: { send: vi.fn() },
     deferReply: vi.fn(),
     editReply: vi.fn(),
+    deleteReply: vi.fn(),
     reply: vi.fn(),
   } as any;
 }
@@ -66,10 +68,11 @@ describe("/results", () => {
       await command.execute(interaction);
 
       expect(interaction.deferReply).toHaveBeenCalledWith({ flags: MessageFlags.Ephemeral });
-      const editCall = interaction.editReply.mock.calls[0][0];
-      const fields = editCall.embeds[0].data.fields;
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      const fields = sendCall.embeds[0].data.fields;
       expect(fields[0].value).toContain("The Foxes");
       expect(fields[0].value).toContain("Quiz Masters");
+      expect(interaction.deleteReply).toHaveBeenCalled();
     });
 
     it("reports both successes and failures clearly", async () => {
@@ -90,8 +93,8 @@ describe("/results", () => {
       const interaction = mockInteraction(1);
       await command.execute(interaction);
 
-      const editCall = interaction.editReply.mock.calls[0][0];
-      const embed = editCall.embeds[0].data;
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      const embed = sendCall.embeds[0].data;
       const fields = embed.fields;
       expect(fields).toHaveLength(2);
       expect(fields[0].value).toContain("The Foxes");
@@ -137,7 +140,7 @@ describe("/results", () => {
       const interaction = mockInteraction(1);
       await command.execute(interaction);
 
-      const embed = interaction.editReply.mock.calls[0][0].embeds[0];
+      const embed = interaction.channel.send.mock.calls[0][0].embeds[0];
       expect(embed.data.color).toBe(0xe74c3c);
     });
 
@@ -154,7 +157,7 @@ describe("/results", () => {
       const interaction = mockInteraction(1);
       await command.execute(interaction);
 
-      const embed = interaction.editReply.mock.calls[0][0].embeds[0];
+      const embed = interaction.channel.send.mock.calls[0][0].embeds[0];
       expect(embed.data.color).toBe(0xf39c12);
     });
 
@@ -171,8 +174,8 @@ describe("/results", () => {
       const interaction = mockInteraction(1);
       await command.execute(interaction);
 
-      const editCall = interaction.editReply.mock.calls[0][0];
-      const embed = editCall.embeds[0].data;
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      const embed = sendCall.embeds[0].data;
       const fields = embed.fields;
       expect(fields).toHaveLength(2);
       expect(fields[1].name).toContain("No submission");
@@ -189,8 +192,8 @@ describe("/results", () => {
       const interaction = mockInteraction(1);
       await command.execute(interaction);
 
-      const editCall = interaction.editReply.mock.calls[0][0];
-      expect(editCall.embeds[0].data.description).toContain("No team responses");
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      expect(sendCall.embeds[0].data.description).toContain("No team responses");
     });
   });
 
