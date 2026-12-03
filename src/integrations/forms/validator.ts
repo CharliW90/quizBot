@@ -3,7 +3,7 @@ import type { Result } from "../../utils/result.js";
 import { ok, err } from "../../utils/result.js";
 import { logger } from "../../utils/logger.js";
 
-const tags = { integration: "forms", fn: "validateFormStructure" };
+const tags = { integration: "forms" };
 
 export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> {
   const accepting = form.publishSettings?.publishState?.isAcceptingResponses;

@@ -1,3 +1,7 @@
+import { logger } from "../utils/logger.js";
+
+const tags = { service: "check-status" };
+
 export interface StatusDeps {
   pingFirestore: () => Promise<void>;
   pingFormsApi: () => Promise<void>;
@@ -63,12 +67,24 @@ async function pingCheck(fn: () => Promise<void>): Promise<HealthOk | HealthFail
 }
 
 export async function checkStatus(deps: StatusDeps): Promise<StatusResult> {
+  logger.info({ ...tags }, "Running status check");
+
   const [firestore, formsApi] = await Promise.all([
     pingCheck(deps.pingFirestore),
     pingCheck(deps.pingFormsApi),
   ]);
 
+  if (!firestore.healthy) {
+    logger.error({ ...tags, reason: firestore.reason }, "Firestore health check failed");
+  }
+  if (!formsApi.healthy) {
+    logger.error({ ...tags, reason: formsApi.reason }, "Forms API health check failed");
+  }
+
   const missing = deps.requiredPermissions.filter((p) => !deps.botPermissions.includes(p));
+  if (missing.length > 0) {
+    logger.warn({ ...tags, missing }, "Bot is missing required permissions");
+  }
 
   const configuredForms: FormCheckResult[] = [];
   if (deps.formIds && deps.checkFormAccess) {
@@ -76,6 +92,9 @@ export async function checkStatus(deps: StatusDeps): Promise<StatusResult> {
     const results = await Promise.all(
       entries.map(async ([round, formId]) => {
         const check = await pingCheck(() => deps.checkFormAccess!(formId));
+        if (!check.healthy) {
+          logger.warn({ ...tags, round, formId, reason: (check as HealthFail).reason }, "Form access check failed");
+        }
         return {
           round,
           formId,
@@ -86,6 +105,9 @@ export async function checkStatus(deps: StatusDeps): Promise<StatusResult> {
     );
     configuredForms.push(...results);
   }
+
+  const healthy = firestore.healthy && formsApi.healthy && missing.length === 0;
+  logger.info({ ...tags, healthy }, "Status check complete");
 
   return {
     firestore,

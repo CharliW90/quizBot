@@ -3,7 +3,7 @@ import type { EmbedBuilder, Guild } from "discord.js";
 import { getAdminChannel } from "../integrations/firestore/guild-config.js";
 import { logger } from "./logger.js";
 
-const tags = { service: "notify-admin" };
+const tags = { util: "notify-admin" };
 
 export async function notifyAdminChannel(
   db: Firestore,
