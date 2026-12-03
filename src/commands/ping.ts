@@ -1,5 +1,8 @@
 import { ChatInputCommandInteraction, MessageFlags, SlashCommandBuilder } from "discord.js";
 import type { Command } from "../bot/types.js";
+import { logger } from "../utils/logger.js";
+
+const tags = { command: "ping" };
 
 const command: Command = {
   data: new SlashCommandBuilder()
@@ -8,6 +11,7 @@ const command: Command = {
     .setDMPermission(false) as SlashCommandBuilder,
 
   async execute(interaction: ChatInputCommandInteraction) {
+    logger.info({ ...tags, guild: interaction.guildId }, "Ping requested");
     const response = await interaction.reply({
       content: "Pinging...",
       flags: MessageFlags.Ephemeral,

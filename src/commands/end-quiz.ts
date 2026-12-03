@@ -136,6 +136,7 @@ const command: Command = {
     const result = await endQuiz(db, interaction.guild.id, quizDate);
 
     if (!result.ok) {
+      logger.warn({ ...tags, error: result.error, quizDate }, "Failed to end quiz");
       await interaction.editReply({
         embeds: [errorEmbed("End Quiz Error", result.error)],
         components: [],

@@ -251,6 +251,7 @@ const command: Command = {
       );
 
       if (!result.ok) {
+        logger.warn({ ...tags, error: result.error, teamName }, "Failed to register team");
         await interaction.editReply({
           content: "",
           embeds: [errorEmbed("Registration Failed", result.error)],

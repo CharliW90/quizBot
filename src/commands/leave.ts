@@ -151,6 +151,7 @@ const command: Command = {
       const result = await removeMembers(ctx, [member]);
 
       if (!result.ok) {
+        logger.warn({ ...tags, error: result.error, user: interaction.user.tag, team: teamRole.name }, "Failed to remove member from team");
         await interaction.editReply({
           embeds: [errorEmbed("Failed", result.error)],
           components: [],

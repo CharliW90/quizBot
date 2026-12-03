@@ -105,6 +105,7 @@ const command: Command = {
       });
 
       if (!result.ok) {
+        logger.warn({ ...tags, error: result.error, guild: guild.id }, "Failed to reset quiz");
         await interaction.editReply({
           embeds: [errorEmbed("Reset Error", result.error)],
           components: [],

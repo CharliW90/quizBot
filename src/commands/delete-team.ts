@@ -82,6 +82,7 @@ const command: Command = {
 
     const teamResult = await getTeam(db, guild.id, quizDate, teamName);
     if (!teamResult.ok) {
+      logger.warn({ ...tags, error: teamResult.error, teamName, guild: guild.id }, "Team not found in database");
       await interaction.reply({
         embeds: [errorEmbed("Not Found", `Team "${teamName}" not found in database`)],
         flags: MessageFlags.Ephemeral,
@@ -124,6 +125,7 @@ const command: Command = {
       const result = await deleteTeamByRole({ guild, db, quizDate }, teamRole, team);
 
       if (!result.ok) {
+        logger.warn({ ...tags, error: result.error, teamName }, "Failed to delete team");
         await interaction.editReply({ embeds: [errorEmbed("Deletion Failed", result.error)] });
         return;
       }

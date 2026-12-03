@@ -115,6 +115,7 @@ const command: Command = {
     });
 
     if (!result.ok) {
+      logger.warn({ ...tags, error: result.error, incorrectName, correctName }, "Failed to correct team name");
       await interaction.editReply({
         embeds: [errorEmbed("Correction Error", result.error)],
       });

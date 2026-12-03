@@ -127,6 +127,7 @@ const command: Command = {
     const result = await generateScoreboard({ db, guildId: interaction.guild.id, quizDate });
 
     if (!result.ok) {
+      logger.warn({ ...tags, error: result.error, quizDate }, "Failed to generate scoreboard");
       await interaction.editReply({ embeds: [errorEmbed("Scoreboard Error", result.error)] });
       return;
     }
