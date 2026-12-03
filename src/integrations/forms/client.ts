@@ -19,8 +19,12 @@ export function createFormsClient() {
     const response = await formsApi.forms.get({ formId });
     const form = response.data;
     logger.info(
-      { ...tags, formId, isAcceptingResponses: form.publishSettings?.publishState?.isAcceptingResponses, itemCount: form.items?.length ?? 0 },
+      { ...tags, formId, title: form.info?.title, itemCount: form.items?.length ?? 0, settings: form.settings, publishSettings: form.publishSettings },
       "Received form metadata",
+    );
+    logger.debug(
+      { ...tags, formId, rawSettings: JSON.stringify(form.settings), rawPublishSettings: JSON.stringify(form.publishSettings) },
+      "Raw form settings",
     );
     return form;
   };

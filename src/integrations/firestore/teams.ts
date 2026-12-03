@@ -25,7 +25,10 @@ export async function createTeam(
   team: Omit<Team, "registeredAt">,
 ): Promise<Result<Team>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, teamName: team.name, error: guard.error }, "createTeam blocked by quiz guard");
+    return guard;
+  }
 
   const record: Team = { ...team, registeredAt: new Date().toISOString() };
 
@@ -49,10 +52,13 @@ export async function getTeam(
     .get();
 
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate, teamName }, "getTeam: team not found");
     return err(`Team "${teamName}" not found`);
   }
 
-  return ok(snapshot.data() as Team);
+  const data = snapshot.data() as Team;
+  logger.info({ ...tags, guildId, quizDate, teamName, memberCount: data.members.length }, "Fetched team");
+  return ok(data);
 }
 
 export async function listTeams(
@@ -63,6 +69,7 @@ export async function listTeams(
   const snapshot = await db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).get();
 
   const teams = snapshot.docs.map((doc) => doc.data() as Team);
+  logger.info({ ...tags, guildId, quizDate, teamCount: teams.length }, "Listed teams");
   return ok(teams);
 }
 
@@ -73,13 +80,17 @@ export async function deleteTeam(
   teamName: string,
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, teamName, error: guard.error }, "deleteTeam blocked by quiz guard");
+    return guard;
+  }
 
   const docId = sanitizeForFirestore(teamName);
   const docRef = db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(docId);
 
   const snapshot = await docRef.get();
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate, teamName }, "deleteTeam failed: team not found");
     return err(`Team "${teamName}" not found`);
   }
 
@@ -96,13 +107,17 @@ export async function updateTeam(
   fields: Partial<Omit<Team, "name" | "registeredAt">>,
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, teamName, error: guard.error }, "updateTeam blocked by quiz guard");
+    return guard;
+  }
 
   const docId = sanitizeForFirestore(teamName);
   const docRef = db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(docId);
 
   const snapshot = await docRef.get();
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate, teamName }, "updateTeam failed: team not found");
     return err(`Team "${teamName}" not found`);
   }
 

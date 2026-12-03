@@ -15,11 +15,13 @@ export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> 
   const items = form.items ?? [];
 
   if (items.length === 0) {
+    logger.warn({ ...tags, formId: form.formId, itemCount: 0 }, "Form validation failed: form has no items");
     return err("Form has no items");
   }
 
   const firstQuestion = items[0]?.questionItem?.question;
   if (!firstQuestion?.questionId) {
+    logger.warn({ ...tags, formId: form.formId, firstItemTitle: items[0]?.title, hasQuestionItem: !!items[0]?.questionItem }, "Form validation failed: first item is not a question");
     return err("Cannot identify team name: first item is not a question");
   }
 
@@ -37,9 +39,11 @@ export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> 
   }
 
   if (scoredCount === 0) {
+    logger.warn({ ...tags, formId: form.formId, totalItems: items.length, scoredCount: 0 }, "Form validation failed: no scored questions");
     return err("Form has no scored questions");
   }
 
+  logger.info({ ...tags, formId: form.formId, totalItems: items.length, scoredCount }, "Form structure validated");
   return ok(true);
 }
 

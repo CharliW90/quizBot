@@ -23,6 +23,7 @@ function extractFormId(input: string): Result<string> {
   if (input.startsWith("https://")) {
     const match = input.match(/\/forms\/d\/([a-zA-Z0-9_-]+)/);
     if (!match) {
+      logger.warn({ ...tags, input }, "Failed to extract form ID from URL");
       return err("Could not extract a form ID from that URL");
     }
     return ok(match[1]);
@@ -33,9 +34,12 @@ function extractFormId(input: string): Result<string> {
 export async function getFormIds(db: Firestore, guildId: string): Promise<Result<FormIds>> {
   const snapshot = await configDoc(db, guildId).get();
   if (!snapshot.exists) {
+    logger.info({ ...tags, guildId, formIdCount: 0 }, "No form config doc found");
     return ok({});
   }
-  return ok(snapshot.data() as FormIds);
+  const data = snapshot.data() as FormIds;
+  logger.info({ ...tags, guildId, formIdCount: Object.keys(data).length, rounds: Object.keys(data) }, "Fetched form IDs");
+  return ok(data);
 }
 
 export async function setFormId(
@@ -73,10 +77,15 @@ export async function setFormId(
 
 export async function getAdminChannel(db: Firestore, guildId: string): Promise<Result<string | null>> {
   const snapshot = await settingsDoc(db, guildId).get();
-  if (!snapshot.exists) return ok(null);
+  if (!snapshot.exists) {
+    logger.info({ ...tags, guildId, found: false }, "No settings doc for admin channel");
+    return ok(null);
+  }
   const data = snapshot.data() as Record<string, unknown>;
   const channelId = data.adminChannelId;
-  return ok(typeof channelId === "string" ? channelId : null);
+  const result = typeof channelId === "string" ? channelId : null;
+  logger.info({ ...tags, guildId, found: result !== null }, "Fetched admin channel");
+  return ok(result);
 }
 
 export async function setAdminChannel(db: Firestore, guildId: string, channelId: string): Promise<Result<void>> {
