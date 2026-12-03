@@ -86,6 +86,7 @@ const command: Command = {
         filter: (i) => i.user.id === interaction.user.id,
         time: CONFIRMATION_TIMEOUT_MS,
       });
+      await reply.deferUpdate();
 
       if (reply.customId === "cancel") {
         logger.info(tags, "User cancelled");

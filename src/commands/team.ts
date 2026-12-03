@@ -246,6 +246,7 @@ const command: Command = {
           time: CONFIRMATION_TIMEOUT_MS,
         }),
       );
+      await reply.deferUpdate();
 
       if (reply.customId === "cancel") {
         logger.info({ ...tags, subcommand, teamName }, `User cancelled ${subcommand}`);

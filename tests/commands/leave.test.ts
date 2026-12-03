@@ -205,7 +205,7 @@ describe("/leave", () => {
   it("shows confirmation embed and leaves on confirm", async () => {
     mockRemoveMembers.mockResolvedValue({ ok: true, data: undefined });
     const interaction = mockInteraction();
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -220,7 +220,7 @@ describe("/leave", () => {
   it("notifies the team channel after leaving", async () => {
     mockRemoveMembers.mockResolvedValue({ ok: true, data: undefined });
     const interaction = mockInteraction();
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -233,7 +233,7 @@ describe("/leave", () => {
     mockRemoveMembers.mockResolvedValue({ ok: true, data: undefined });
     const interaction = mockInteraction();
     interaction.channelId = "team-channel-1";
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -251,7 +251,7 @@ describe("/leave", () => {
       ["captain-1", captain],
     ]);
     interaction.guild.members.cache.filter = vi.fn().mockReturnValue(twoMemberCollection);
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -264,7 +264,7 @@ describe("/leave", () => {
   it("shows error when removeMembers fails", async () => {
     mockRemoveMembers.mockResolvedValue({ ok: false, error: "Firestore error" });
     const interaction = mockInteraction();
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -274,7 +274,7 @@ describe("/leave", () => {
 
   it("cancels without leaving", async () => {
     const interaction = mockInteraction();
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -312,7 +312,7 @@ describe("/leave", () => {
     mockRemoveMembers.mockResolvedValue({ ok: true, data: undefined });
     const interaction = mockInteraction();
     interaction.guild.roles.cache.find = vi.fn().mockReturnValue(undefined);
-    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 

@@ -98,7 +98,7 @@ function mockInteraction(
     teamInFirestore = false,
   } = opts;
 
-  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "confirm" });
+  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
   const fetchReply = vi.fn().mockResolvedValue({ awaitMessageComponent });
 
   const memberRolesHas = vi.fn((roleId: string) => {
@@ -637,7 +637,7 @@ describe("/team", () => {
 
     it("cancels when user clicks cancel", async () => {
       const interaction = mockInteraction("add-member");
-      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
       await command.execute(interaction);
 

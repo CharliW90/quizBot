@@ -67,7 +67,7 @@ function mockInteraction(overrides: { members?: any[]; captain?: any } = {}) {
     colour: null,
   };
 
-  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "register" });
+  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "register", deferUpdate: vi.fn() });
 
   const guild = {
     id: "guild-1",
@@ -217,7 +217,7 @@ describe("register command", () => {
         .default as unknown as Command;
       const captain = mockMember("captain-1");
       const interaction = mockInteraction({ captain });
-      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
       await command.execute(interaction as any);
 

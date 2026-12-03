@@ -54,6 +54,7 @@ async function handleForm(interaction: ChatInputCommandInteraction) {
         filter: (i) => i.user.id === interaction.user.id,
         time: CONFIRMATION_TIMEOUT_MS,
       });
+      await reply.deferUpdate();
 
       if (reply.customId === "cancel") {
         await interaction.editReply({ content: "Cancelled.", components: [] });
@@ -137,6 +138,7 @@ async function handleAdminChannel(interaction: ChatInputCommandInteraction) {
       filter: (i) => i.user.id === interaction.user.id,
       time: CONFIRMATION_TIMEOUT_MS,
     });
+    await reply.deferUpdate();
 
     if (reply.customId === "cancel") {
       await interaction.editReply({ content: "Cancelled.", components: [] });

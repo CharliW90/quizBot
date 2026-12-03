@@ -160,7 +160,7 @@ describe("/delete-team", () => {
         data: { deletedRole: "Team: The Foxes", deletedChannels: ["foxes-text"], removedMemberCount: 2, firestoreErrors: [] },
       });
 
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete", deferUpdate: vi.fn() });
 
       await command.execute(interaction);
 
@@ -188,7 +188,7 @@ describe("/delete-team", () => {
 
     it("cancels without deleting", async () => {
       const interaction = mockInteraction();
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
       await command.execute(interaction);
 
@@ -214,7 +214,7 @@ describe("/delete-team", () => {
 
     it("deletes team on confirm and posts summary to channel", async () => {
       const interaction = mockInteraction();
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete", deferUpdate: vi.fn() });
       mockDeleteTeamByRole.mockResolvedValue({
         ok: true,
         data: {
@@ -242,7 +242,7 @@ describe("/delete-team", () => {
 
     it("shows 'none found' when no channels were deleted", async () => {
       const interaction = mockInteraction();
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete", deferUpdate: vi.fn() });
       mockDeleteTeamByRole.mockResolvedValue({
         ok: true,
         data: {
@@ -262,7 +262,7 @@ describe("/delete-team", () => {
     it("skips channel send when interaction.channel is null", async () => {
       const interaction = mockInteraction();
       interaction.channel = null;
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete", deferUpdate: vi.fn() });
       mockDeleteTeamByRole.mockResolvedValue({
         ok: true,
         data: {
@@ -280,7 +280,7 @@ describe("/delete-team", () => {
 
     it("shows partial failure when Firestore cleanup has errors", async () => {
       const interaction = mockInteraction();
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete", deferUpdate: vi.fn() });
       mockDeleteTeamByRole.mockResolvedValue({
         ok: true,
         data: {
@@ -301,7 +301,7 @@ describe("/delete-team", () => {
 
     it("shows error when deleteTeamByRole fails", async () => {
       const interaction = mockInteraction();
-      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete", deferUpdate: vi.fn() });
       mockDeleteTeamByRole.mockResolvedValue({ ok: false, error: "Something exploded" });
 
       await command.execute(interaction);
