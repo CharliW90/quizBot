@@ -157,7 +157,7 @@ describe("/delete-team", () => {
       mockGetTeam.mockResolvedValue({ ok: true, data: TEAM_DATA });
       mockDeleteTeamByRole.mockResolvedValue({
         ok: true,
-        data: { deletedRole: "Team: The Foxes", deletedChannels: ["foxes-text"], removedMemberCount: 2 },
+        data: { deletedRole: "Team: The Foxes", deletedChannels: ["foxes-text"], removedMemberCount: 2, firestoreErrors: [] },
       });
 
       interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
@@ -221,6 +221,7 @@ describe("/delete-team", () => {
           deletedRole: "Team: The Foxes",
           deletedChannels: ["foxes-text", "foxes-voice"],
           removedMemberCount: 2,
+          firestoreErrors: [],
         },
       });
 
@@ -248,6 +249,7 @@ describe("/delete-team", () => {
           deletedRole: "Team: The Foxes",
           deletedChannels: [],
           removedMemberCount: 2,
+          firestoreErrors: [],
         },
       });
 
@@ -267,12 +269,34 @@ describe("/delete-team", () => {
           deletedRole: "Team: The Foxes",
           deletedChannels: ["foxes-text"],
           removedMemberCount: 2,
+          firestoreErrors: [],
         },
       });
 
       await command.execute(interaction);
 
       expect(interaction.deleteReply).toHaveBeenCalled();
+    });
+
+    it("shows partial failure when Firestore cleanup has errors", async () => {
+      const interaction = mockInteraction();
+      interaction._confirmation.awaitMessageComponent.mockResolvedValue({ customId: "delete" });
+      mockDeleteTeamByRole.mockResolvedValue({
+        ok: true,
+        data: {
+          deletedRole: "Team: The Foxes",
+          deletedChannels: ["foxes-text", "foxes-voice"],
+          removedMemberCount: 2,
+          firestoreErrors: ["Failed to delete members: Quiz has ended"],
+        },
+      });
+
+      await command.execute(interaction);
+
+      const sendCall = interaction.channel.send.mock.calls[0][0];
+      expect(sendCall.embeds[0].data.title).toBe("Partially deleted Team: The Foxes");
+      expect(sendCall.embeds[0].data.description).toContain("Firestore cleanup failed");
+      expect(sendCall.embeds[0].data.description).toContain("Failed to delete members: Quiz has ended");
     });
 
     it("shows error when deleteTeamByRole fails", async () => {

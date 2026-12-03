@@ -11,10 +11,7 @@ import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { ok, err, type Result } from "../utils/result.js";
 import { textifyTeamName } from "../utils/textify.js";
 import { sanitizeForFirestore } from "../utils/sanitize.js";
-import { createTeam } from "../integrations/firestore/teams.js";
-import { getQuiz, createQuiz } from "../integrations/firestore/quiz.js";
-import { setTeamMembers } from "../integrations/firestore/members.js";
-import { setAlias } from "../integrations/firestore/aliases.js";
+import { getQuiz, createQuiz, checkQuizNotEnded } from "../integrations/firestore/quiz.js";
 import { addTeamMember } from "../integrations/firestore/users.js";
 import { logger } from "../utils/logger.js";
 
@@ -53,6 +50,10 @@ export async function registerTeam(
   const allMembers = [input.captain, ...input.members];
   const allMemberIds = allMembers.map((m) => m.id);
   const textifiedName = textifyTeamName(input.teamName);
+
+  // 0. Guard: ensure quiz hasn't ended before doing any work
+  const guard = await checkQuizNotEnded(ctx.db, ctx.guild.id, ctx.quizDate);
+  if (!guard.ok) return guard;
 
   try {
     // 1. Create team role
@@ -122,68 +123,68 @@ export async function registerTeam(
       await createQuiz(ctx.db, ctx.guild.id, ctx.quizDate);
     }
 
-    // 8. Firestore: create team record
-    const teamResult = await createTeam(ctx.db, ctx.guild.id, ctx.quizDate, {
-      name: input.teamName,
-      captain: input.captain.id,
-      members: allMemberIds,
-      roleId: role.id,
-      textChannelId: textChannel.id,
-      voiceChannelId: voiceChannel.id,
-      color: input.color,
-    });
-    if (!teamResult.ok) {
-      await undo(history);
-      return teamResult;
-    }
-    logger.info({ ...tags, teamName: input.teamName }, "Firestore team record created");
-
-    // 8. Firestore: set alias if textified name differs
-    if (textifiedName !== input.teamName.toLowerCase()) {
-      await setAlias(
-        ctx.db,
-        ctx.guild.id,
-        ctx.quizDate,
-        textifiedName,
-        input.teamName.toLowerCase(),
-      );
-    }
-
-    // 9. Firestore: set alias if sanitized-for-firestore name differs
+    // 8. Firestore batch: team doc + aliases + members (atomic)
+    const batch = ctx.db.batch();
     const sanitizedName = sanitizeForFirestore(input.teamName);
+
+    batch.set(
+      ctx.db.collection(`guilds/${ctx.guild.id}/quizzes/${ctx.quizDate}/teams`).doc(sanitizedName),
+      {
+        name: input.teamName,
+        captain: input.captain.id,
+        members: allMemberIds,
+        roleId: role.id,
+        textChannelId: textChannel.id,
+        voiceChannelId: voiceChannel.id,
+        color: input.color,
+        registeredAt: new Date().toISOString(),
+      },
+    );
+
+    const aliases: Record<string, string> = {};
+    if (textifiedName !== input.teamName.toLowerCase()) {
+      aliases[textifiedName] = input.teamName.toLowerCase();
+    }
     if (sanitizedName !== input.teamName.toLowerCase()) {
-      await setAlias(
-        ctx.db,
-        ctx.guild.id,
-        ctx.quizDate,
-        sanitizedName,
-        input.teamName.toLowerCase(),
+      aliases[sanitizedName] = input.teamName.toLowerCase();
+    }
+    if (Object.keys(aliases).length > 0) {
+      batch.set(
+        ctx.db.doc(`guilds/${ctx.guild.id}/quizzes/${ctx.quizDate}/maps/teamsAliases`),
+        aliases,
+        { merge: true },
       );
     }
 
-    // 10. Firestore: set members map
-    await setTeamMembers(
-      ctx.db,
-      ctx.guild.id,
-      ctx.quizDate,
-      input.teamName.toLowerCase(),
-      allMemberIds,
+    const memberUpdates: Record<string, string> = {};
+    for (const id of allMemberIds) memberUpdates[id] = input.teamName.toLowerCase();
+    batch.set(
+      ctx.db.doc(`guilds/${ctx.guild.id}/quizzes/${ctx.quizDate}/maps/teamsMembers`),
+      memberUpdates,
+      { merge: true },
     );
 
-    // 11. Firestore: add each member to user tracking
-    const userWrites = allMembers.map((m) =>
-      addTeamMember(
-        ctx.db,
-        m.id,
-        m.user.username,
-        m.displayName,
-        ctx.guild.id,
-        ctx.guild.name,
-        ctx.guild.ownerId,
-        input.teamName,
-      ),
-    );
-    await Promise.all(userWrites);
+    await batch.commit();
+    logger.info({ ...tags, teamName: input.teamName }, "Firestore batch committed");
+
+    // 10. User tracking (non-critical, same as V3)
+    try {
+      const userWrites = allMembers.map((m) =>
+        addTeamMember(
+          ctx.db,
+          m.id,
+          m.user.username,
+          m.displayName,
+          ctx.guild.id,
+          ctx.guild.name,
+          ctx.guild.ownerId,
+          input.teamName,
+        ),
+      );
+      await Promise.all(userWrites);
+    } catch (userError) {
+      logger.warn({ ...tags, error: userError }, "User tracking failed (non-critical)");
+    }
 
     logger.info({ ...tags, teamName: input.teamName, memberCount: allMembers.length }, "Registration complete");
 

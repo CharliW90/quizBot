@@ -256,4 +256,105 @@ describe("deleteTeamByRole", () => {
       expect(result.error).toBe("Failed to delete team");
     }
   });
+
+  it("surfaces deleteTeamMembers error in firestoreErrors", async () => {
+    const { deleteTeamMembers } = await import("../../src/integrations/firestore/members.js");
+    vi.mocked(deleteTeamMembers).mockResolvedValueOnce({ ok: false, error: "Quiz has ended" });
+
+    const { guild } = mockGuild();
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    const result = await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.firestoreErrors).toContain("Failed to delete members: Quiz has ended");
+    }
+  });
+
+  it("surfaces deleteAliasesForTeam error in firestoreErrors", async () => {
+    const { deleteAliasesForTeam } = await import("../../src/integrations/firestore/aliases.js");
+    vi.mocked(deleteAliasesForTeam).mockResolvedValueOnce({ ok: false, error: "Quiz has ended" });
+
+    const { guild } = mockGuild();
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    const result = await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.firestoreErrors).toContain("Failed to delete aliases: Quiz has ended");
+    }
+  });
+
+  it("surfaces deleteTeam error in firestoreErrors", async () => {
+    const { deleteTeam } = await import("../../src/integrations/firestore/teams.js");
+    vi.mocked(deleteTeam).mockResolvedValueOnce({ ok: false, error: 'Team "Wizards" not found' });
+
+    const { guild } = mockGuild();
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    const result = await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.firestoreErrors).toContain('Failed to delete team doc: Team "Wizards" not found');
+    }
+  });
+
+  it("collects multiple Firestore errors", async () => {
+    const { deleteTeamMembers } = await import("../../src/integrations/firestore/members.js");
+    const { deleteAliasesForTeam } = await import("../../src/integrations/firestore/aliases.js");
+    const { deleteTeam } = await import("../../src/integrations/firestore/teams.js");
+    vi.mocked(deleteTeamMembers).mockResolvedValueOnce({ ok: false, error: "Quiz has ended" });
+    vi.mocked(deleteAliasesForTeam).mockResolvedValueOnce({ ok: false, error: "Quiz has ended" });
+    vi.mocked(deleteTeam).mockResolvedValueOnce({ ok: false, error: "Quiz has ended" });
+
+    const { guild } = mockGuild();
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    const result = await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.firestoreErrors).toHaveLength(3);
+    }
+  });
+
+  it("returns empty firestoreErrors when all Firestore calls succeed", async () => {
+    const { guild } = mockGuild();
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    const result = await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.firestoreErrors).toEqual([]);
+    }
+  });
 });
