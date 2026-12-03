@@ -92,36 +92,29 @@ describe("createFormsClient", () => {
     expect(client.isFormClosed(form as any)).toBe(false);
   });
 
-  it("listResponses returns responses when form is closed", async () => {
+  it("listResponses returns responses when isFormClosed is true", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
     const formsApi = google.forms({ version: "v1" });
-    vi.mocked(formsApi.forms.get).mockResolvedValue({
-      data: { formId: "abc", settings: { state: "CLOSED" } },
-    } as never);
     vi.mocked(formsApi.forms.responses.list).mockResolvedValue({
       data: { responses: [{ responseId: "r1" }] },
     } as never);
 
-    const result = await client.listResponses("abc");
+    const result = await client.listResponses("abc", true);
 
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.data).toEqual([{ responseId: "r1" }]);
     }
+    expect(formsApi.forms.get).not.toHaveBeenCalled();
   });
 
-  it("listResponses returns error when form is still open", async () => {
+  it("listResponses returns error when isFormClosed is false", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
-    const formsApi = google.forms({ version: "v1" });
-    vi.mocked(formsApi.forms.get).mockResolvedValue({
-      data: { formId: "abc", settings: { state: "OPEN" } },
-    } as never);
-
-    const result = await client.listResponses("abc");
+    const result = await client.listResponses("abc", false);
 
     expect(result.ok).toBe(false);
     if (!result.ok) {
@@ -134,14 +127,11 @@ describe("createFormsClient", () => {
     const client = createFormsClient();
 
     const formsApi = google.forms({ version: "v1" });
-    vi.mocked(formsApi.forms.get).mockResolvedValue({
-      data: { formId: "abc", settings: { state: "CLOSED" } },
-    } as never);
     vi.mocked(formsApi.forms.responses.list).mockResolvedValue({
       data: { responses: undefined },
     } as never);
 
-    const result = await client.listResponses("abc");
+    const result = await client.listResponses("abc", true);
 
     expect(result.ok).toBe(true);
     if (result.ok) {

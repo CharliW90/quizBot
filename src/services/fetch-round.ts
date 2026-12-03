@@ -13,7 +13,8 @@ const tags = { service: "fetch-round" };
 
 interface FormsClient {
   getForm: (formId: string) => Promise<forms_v1.Schema$Form>;
-  listResponses: (formId: string) => Promise<Result<forms_v1.Schema$FormResponse[]>>;
+  isFormClosed: (form: forms_v1.Schema$Form) => boolean;
+  listResponses: (formId: string, isFormClosed: boolean) => Promise<Result<forms_v1.Schema$FormResponse[]>>;
 }
 
 interface FetchRoundInput {
@@ -40,12 +41,12 @@ export async function fetchRound(input: FetchRoundInput): Promise<Result<RoundDa
 
   logger.info({ ...tags, roundNumber, formId }, `Fetching form ${formId}`);
 
-  const responsesResult = await formsClient.listResponses(formId);
-  if (!responsesResult.ok) return responsesResult;
-
   const form = await formsClient.getForm(formId);
   const validation = validateFormStructure(form);
   if (!validation.ok) return validation;
+
+  const responsesResult = await formsClient.listResponses(formId, formsClient.isFormClosed(form));
+  if (!responsesResult.ok) return responsesResult;
 
   const parsed = parseFormResponses(form, responsesResult.data, roundNumber);
   logger.info({ ...tags, roundNumber, formId, teamCount: Object.keys(parsed.results).length }, "Parsed form responses");

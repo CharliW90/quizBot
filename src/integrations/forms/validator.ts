@@ -3,6 +3,11 @@ import type { Result } from "../../utils/result.js";
 import { ok, err } from "../../utils/result.js";
 
 export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> {
+  const state = (form.settings as Record<string, unknown>)?.state;
+  if (state !== "CLOSED") {
+    return err("Form is still accepting responses - close it before fetching");
+  }
+
   const items = form.items ?? [];
 
   if (items.length === 0) {

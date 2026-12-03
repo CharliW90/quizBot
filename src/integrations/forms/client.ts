@@ -25,14 +25,12 @@ export function createFormsClient() {
     return state === "CLOSED";
   };
 
-  const listResponses = async (formId: string): Promise<Result<forms_v1.Schema$FormResponse[]>> => {
-    logger.info({ ...tags, formId }, "Fetching form responses");
-
-    const form = await getForm(formId);
-    if (!isFormClosed(form)) {
+  const listResponses = async (formId: string, isFormClosed: boolean): Promise<Result<forms_v1.Schema$FormResponse[]>> => {
+    if (!isFormClosed) {
       return err("Form is still accepting responses - close it before fetching");
     }
 
+    logger.info({ ...tags, formId }, "Fetching form responses");
     const response = await formsApi.forms.responses.list({ formId });
     const responses = response.data.responses ?? [];
     logger.info({ ...tags, formId, responseCount: responses.length }, "Fetched responses");

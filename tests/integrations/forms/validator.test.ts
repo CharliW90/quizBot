@@ -39,11 +39,14 @@ function multipleChoiceItem(
   };
 }
 
+const closedSettings = { state: "CLOSED" } as forms_v1.Schema$FormSettings;
+
 describe("validateFormStructure", () => {
-  it("returns ok for a valid form", () => {
+  it("returns ok for a valid closed form", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
+      settings: closedSettings,
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -56,10 +59,44 @@ describe("validateFormStructure", () => {
     expect(result.ok).toBe(true);
   });
 
+  it("returns error when form is still accepting responses", () => {
+    const form: forms_v1.Schema$Form = {
+      formId: "f1",
+      info: { title: "Round 1" },
+      settings: { state: "OPEN" } as forms_v1.Schema$FormSettings,
+      items: [
+        textItem("q1", "Team Name"),
+        textItem("q2", "Question 1", { points: 2 }),
+      ],
+    };
+
+    const result = validateFormStructure(form);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("still accepting responses");
+  });
+
+  it("returns error when settings are absent", () => {
+    const form: forms_v1.Schema$Form = {
+      formId: "f1",
+      info: { title: "Round 1" },
+      items: [
+        textItem("q1", "Team Name"),
+        textItem("q2", "Question 1", { points: 2 }),
+      ],
+    };
+
+    const result = validateFormStructure(form);
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("still accepting responses");
+  });
+
   it("returns ok when feedback question is present", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 6" },
+      settings: closedSettings,
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -76,6 +113,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 3" },
+      settings: closedSettings,
       items: [textItem("q1", "Team Name"), multipleChoiceItem("q2", "Pick one", 2)],
     };
 
@@ -88,6 +126,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Empty" },
+      settings: closedSettings,
     };
 
     const result = validateFormStructure(form);
@@ -100,6 +139,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
+      settings: closedSettings,
       items: [
         textItem("q1", "Team Name"),
         { itemId: "divider", title: "Section Divider" },
@@ -116,6 +156,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
+      settings: closedSettings,
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -132,6 +173,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Empty" },
+      settings: closedSettings,
       items: [],
     };
 
@@ -145,6 +187,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Bad" },
+      settings: closedSettings,
       items: [{ itemId: "x", title: "Section Header" }],
     };
 
@@ -158,6 +201,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
+      settings: closedSettings,
       items: [
         textItem("q1", "Team Name"),
         {
@@ -182,6 +226,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "No scores" },
+      settings: closedSettings,
       items: [textItem("q1", "Team Name"), textItem("q2", "Unscored question")],
     };
 
