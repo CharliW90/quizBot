@@ -20,9 +20,9 @@ export interface V3Round {
   history?: unknown[];
 }
 
-function parseRoundNumber(docName: string): number {
+function parseRoundNumber(docName: string): number | null {
   const match = docName.match(/Round\s+(\d+)/i);
-  return match ? parseInt(match[1], 10) : 0;
+  return match ? parseInt(match[1], 10) : null;
 }
 
 function parseEmbed(embed: V3Embed): TeamResponse {
@@ -63,7 +63,10 @@ export function validateV3Round(v3: V3Round): string[] {
   return warnings;
 }
 
-export function parseV3Round(docName: string, v3: V3Round): RoundData {
+export function parseV3Round(docName: string, v3: V3Round): RoundData | null {
+  const roundNumber = parseRoundNumber(docName);
+  if (roundNumber === null) return null;
+
   const responses: Record<string, TeamResponse> = {};
   const teams = v3.current?.teams ?? [];
   const embeds = v3.current?.embeds ?? [];
@@ -77,7 +80,7 @@ export function parseV3Round(docName: string, v3: V3Round): RoundData {
   }
 
   return {
-    roundNumber: parseRoundNumber(docName),
+    roundNumber,
     formId: "",
     responses,
     fetchedAt: "migrated",

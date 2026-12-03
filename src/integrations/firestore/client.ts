@@ -1,4 +1,4 @@
-import { initializeApp, applicationDefault } from "firebase-admin/app";
+import { initializeApp, getApps, applicationDefault } from "firebase-admin/app";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { loadConfig } from "../../utils/config.js";
 
@@ -8,10 +8,12 @@ export function getDb(): Firestore {
   if (!db) {
     const config = loadConfig();
 
-    initializeApp({
-      credential: applicationDefault(),
-      projectId: config.FIREBASE_PROJECT_ID,
-    });
+    if (getApps().length === 0) {
+      initializeApp({
+        credential: applicationDefault(),
+        projectId: config.FIREBASE_PROJECT_ID,
+      });
+    }
 
     db = getFirestore();
   }

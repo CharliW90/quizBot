@@ -39,14 +39,16 @@ function multipleChoiceItem(
   };
 }
 
-const closedSettings = { state: "CLOSED" } as forms_v1.Schema$FormSettings;
+const closedPublishSettings: forms_v1.Schema$PublishSettings = {
+  publishState: { isAcceptingResponses: false },
+};
 
 describe("validateFormStructure", () => {
   it("returns ok for a valid closed form", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -63,7 +65,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
-      settings: { state: "OPEN" } as forms_v1.Schema$FormSettings,
+      publishSettings: { publishState: { isAcceptingResponses: true } },
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -96,7 +98,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 6" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -113,7 +115,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 3" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [textItem("q1", "Team Name"), multipleChoiceItem("q2", "Pick one", 2)],
     };
 
@@ -126,7 +128,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Empty" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
     };
 
     const result = validateFormStructure(form);
@@ -139,7 +141,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [
         textItem("q1", "Team Name"),
         { itemId: "divider", title: "Section Divider" },
@@ -156,7 +158,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [
         textItem("q1", "Team Name"),
         textItem("q2", "Question 1", { points: 2 }),
@@ -173,7 +175,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Empty" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [],
     };
 
@@ -187,7 +189,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Bad" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [{ itemId: "x", title: "Section Header" }],
     };
 
@@ -201,7 +203,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [
         textItem("q1", "Team Name"),
         {
@@ -226,7 +228,7 @@ describe("validateFormStructure", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "No scores" },
-      settings: closedSettings,
+      publishSettings: closedPublishSettings,
       items: [textItem("q1", "Team Name"), textItem("q2", "Unscored question")],
     };
 

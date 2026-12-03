@@ -38,7 +38,10 @@ export async function deleteTeamByRole(
 
     const roleRemovals = teamMembers.map((m) => m.roles.remove(teamRole));
     if (teamsRole) {
-      roleRemovals.push(...teamMembers.map((m) => m.roles.remove(teamsRole)));
+      const needsTeamsRemoved = teamMembers.filter(
+        (m) => !m.roles.cache.some((r) => r.name.startsWith("Team: ") && r.id !== teamRole.id),
+      );
+      roleRemovals.push(...needsTeamsRemoved.map((m) => m.roles.remove(teamsRole)));
     }
     if (captainRole) {
       const captains = teamMembers.filter((m) => m.roles.cache.has(captainRole.id));

@@ -21,7 +21,7 @@ vi.mock("googleapis", () => ({
 }));
 
 vi.mock("../../../src/utils/logger", () => ({
-  logger: { info: vi.fn(), error: vi.fn() },
+  logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
 
 vi.mock("../../../src/utils/result", () => ({
@@ -68,27 +68,44 @@ describe("createFormsClient", () => {
     expect(result).toEqual({ formId: "abc" });
   });
 
-  it("isFormClosed returns true when form state is CLOSED", async () => {
+  it("isFormClosed returns true when form is not accepting responses", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
-    const form = { formId: "abc", settings: { state: "CLOSED" } };
+    const form = {
+      formId: "abc",
+      publishSettings: { publishState: { isAcceptingResponses: false } },
+    };
     expect(client.isFormClosed(form as any)).toBe(true);
   });
 
-  it("isFormClosed returns false when form state is not CLOSED", async () => {
+  it("isFormClosed returns false when form is accepting responses", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
-    const form = { formId: "abc", settings: { state: "OPEN" } };
+    const form = {
+      formId: "abc",
+      publishSettings: { publishState: { isAcceptingResponses: true } },
+    };
     expect(client.isFormClosed(form as any)).toBe(false);
   });
 
-  it("isFormClosed returns false when settings are absent", async () => {
+  it("isFormClosed returns false when publishSettings is absent", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
     const form = { formId: "abc" };
+    expect(client.isFormClosed(form as any)).toBe(false);
+  });
+
+  it("isFormClosed returns false when publishState is absent", async () => {
+    const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
+    const client = createFormsClient();
+
+    const form = {
+      formId: "abc",
+      publishSettings: {},
+    };
     expect(client.isFormClosed(form as any)).toBe(false);
   });
 

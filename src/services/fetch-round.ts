@@ -41,7 +41,19 @@ export async function fetchRound(input: FetchRoundInput): Promise<Result<RoundDa
 
   logger.info({ ...tags, roundNumber, formId }, `Fetching form ${formId}`);
 
-  const form = await formsClient.getForm(formId);
+  let form: forms_v1.Schema$Form;
+  try {
+    form = await formsClient.getForm(formId);
+  } catch (error: unknown) {
+    const code = (error as { code?: number }).code;
+    const message = error instanceof Error ? error.message : String(error);
+    logger.error({ ...tags, roundNumber, formId, errorCode: code, error }, "Failed to fetch form from Google Forms API");
+    if (code === 403) {
+      return err(`Permission denied for form ${formId}. Share the form with the service account.`);
+    }
+    return err(`Failed to fetch form ${formId}: ${message}`);
+  }
+
   const validation = validateFormStructure(form);
   if (!validation.ok) return validation;
 

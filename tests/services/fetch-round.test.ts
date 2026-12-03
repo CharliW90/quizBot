@@ -21,7 +21,7 @@ vi.mock("../../src/integrations/firestore/aliases.js", () => ({
 }));
 
 const mockForm = {
-  settings: { state: "CLOSED" },
+  publishSettings: { publishState: { isAcceptingResponses: false } },
   items: [
     { questionItem: { question: { questionId: "q-team" } } },
     {
@@ -64,7 +64,8 @@ const mockResponses = [
 function makeMockFormsClient() {
   return {
     getForm: mockGetForm,
-    isFormClosed: (form: { settings?: { state?: string } }) => form?.settings?.state === "CLOSED",
+    isFormClosed: (form: { publishSettings?: { publishState?: { isAcceptingResponses?: boolean } } }) =>
+      form?.publishSettings?.publishState?.isAcceptingResponses === false,
     listResponses: mockListResponses,
   };
 }
@@ -150,7 +151,7 @@ describe("fetchRound", () => {
   it("returns error when form is still open", async () => {
     mockGetFormIds.mockResolvedValue({ ok: true, data: { "1": "form-abc" } });
     mockGetForm.mockResolvedValue({
-      settings: { state: "OPEN" },
+      publishSettings: { publishState: { isAcceptingResponses: true } },
       items: [
         { questionItem: { question: { questionId: "q-team" } } },
         { title: "Q1", questionItem: { question: { questionId: "q1", grading: { pointValue: 2 } } } },
@@ -174,7 +175,7 @@ describe("fetchRound", () => {
 
   it("returns error when form structure is invalid", async () => {
     mockGetFormIds.mockResolvedValue({ ok: true, data: { "1": "form-abc" } });
-    mockGetForm.mockResolvedValue({ settings: { state: "CLOSED" }, items: [] });
+    mockGetForm.mockResolvedValue({ publishSettings: { publishState: { isAcceptingResponses: false } }, items: [] });
 
     const result = await fetchRound({
       db: "mock-db" as any,
@@ -221,6 +222,44 @@ describe("fetchRound", () => {
     expect(storeCall.responses["The Foxes"]).toBeDefined();
     expect(storeCall.responses["The Foxes"].score).toBe(2);
     expect(storeCall.responses["The Foxes"].answers).toHaveLength(2);
+  });
+
+  it("returns error when getForm throws a generic error", async () => {
+    mockGetFormIds.mockResolvedValue({ ok: true, data: { "1": "form-abc" } });
+    mockGetForm.mockRejectedValue(new Error("Network timeout"));
+
+    const result = await fetchRound({
+      db: "mock-db" as any,
+      guildId: "guild-1",
+      quizDate: "2026-06-06",
+      roundNumber: 1,
+      formsClient: makeMockFormsClient() as any,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain("Network timeout");
+    }
+  });
+
+  it("returns helpful error when getForm throws 403", async () => {
+    mockGetFormIds.mockResolvedValue({ ok: true, data: { "1": "form-abc" } });
+    const error = new Error("Request failed") as Error & { code: number };
+    error.code = 403;
+    mockGetForm.mockRejectedValue(error);
+
+    const result = await fetchRound({
+      db: "mock-db" as any,
+      guildId: "guild-1",
+      quizDate: "2026-06-06",
+      roundNumber: 1,
+      formsClient: makeMockFormsClient() as any,
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain("service account");
+    }
   });
 
   it("applies known aliases when storing responses", async () => {
