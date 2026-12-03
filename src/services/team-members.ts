@@ -54,7 +54,12 @@ export async function removeMembers(
   try {
     const roleRemovals = members.map((m) => m.roles.remove(ctx.teamRole));
     if (teamsRole) {
-      roleRemovals.push(...members.map((m) => m.roles.remove(teamsRole)));
+      for (const m of members) {
+        const onAnotherTeam = m.roles.cache.some(
+          (r) => r.name.startsWith("Team: ") && r.id !== ctx.teamRole.id,
+        );
+        if (!onAnotherTeam) roleRemovals.push(m.roles.remove(teamsRole));
+      }
     }
     await Promise.all(roleRemovals);
     logger.info({ ...tags, teamName: ctx.teamName, memberIds: members.map((m) => m.id) }, "Removed members from roles");

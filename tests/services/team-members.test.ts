@@ -19,14 +19,17 @@ vi.mock("../../src/utils/logger.js", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-function mockMember(id: string) {
+function mockMember(id: string, cachedRoles: Array<{ id: string; name: string }> = []) {
   return {
     id,
     user: { id, username: `user-${id}` },
     roles: {
       add: vi.fn().mockResolvedValue(undefined),
       remove: vi.fn().mockResolvedValue(undefined),
-      cache: { has: vi.fn().mockReturnValue(true) },
+      cache: {
+        has: vi.fn().mockReturnValue(true),
+        some: vi.fn((fn: (r: any) => boolean) => cachedRoles.some(fn)),
+      },
     },
   };
 }
@@ -174,6 +177,22 @@ describe("removeMembers", () => {
     await removeMembers(ctx, [member as any]);
 
     expect(deleteTeamMembers).toHaveBeenCalledWith({}, "guild-1", "2026-08-07", ["m1"]);
+  });
+
+  it("skips Teams role removal when member is on another team", async () => {
+    const ctx = mockContext();
+    const member = mockMember("m1", [
+      { id: "team-role-id", name: "Team: Wizards" },
+      { id: "other-team-role-id", name: "Team: Dragons" },
+    ]);
+
+    await removeMembers(ctx, [member as any]);
+
+    expect(member.roles.remove).toHaveBeenCalledWith(ctx.teamRole);
+    const teamsRoleCalls = member.roles.remove.mock.calls.filter(
+      (call: any[]) => call[0]?.name === "Teams",
+    );
+    expect(teamsRoleCalls).toHaveLength(0);
   });
 
   it("returns err on role removal failure", async () => {

@@ -32,17 +32,28 @@ function mockGuild() {
   const teamsRole = { id: "teams-role-id", name: "Teams" };
   const captainRole = { id: "captain-role-id", name: "Team Captain" };
 
+  const member1Roles = [
+    { id: "team-role-id", name: "Team: Wizards" },
+    { id: "captain-role-id", name: "Team Captain" },
+  ];
   const member1 = {
     id: "m1",
     roles: {
-      cache: { has: (id: string) => id === "team-role-id" || id === "captain-role-id" },
+      cache: {
+        has: (id: string) => member1Roles.some((r) => r.id === id),
+        some: (fn: (r: any) => boolean) => member1Roles.some(fn),
+      },
       remove: vi.fn().mockResolvedValue(undefined),
     },
   };
+  const member2Roles = [{ id: "team-role-id", name: "Team: Wizards" }];
   const member2 = {
     id: "m2",
     roles: {
-      cache: { has: (id: string) => id === "team-role-id" },
+      cache: {
+        has: (id: string) => member2Roles.some((r) => r.id === id),
+        some: (fn: (r: any) => boolean) => member2Roles.some(fn),
+      },
       remove: vi.fn().mockResolvedValue(undefined),
     },
   };
@@ -238,6 +249,82 @@ describe("deleteTeamByRole", () => {
     const removeCalls1 = member1.roles.remove.mock.calls.map((c: any[]) => c[0]);
     expect(removeCalls1).not.toContainEqual(expect.objectContaining({ name: "Teams" }));
     expect(removeCalls1).not.toContainEqual(expect.objectContaining({ name: "Team Captain" }));
+  });
+
+  it("skips Teams role removal for member on another team", async () => {
+    const teamsRole = { id: "teams-role-id", name: "Teams" };
+    const captainRole = { id: "captain-role-id", name: "Team Captain" };
+
+    const multiTeamMemberRoles = [
+      { id: "team-role-id", name: "Team: Wizards" },
+      { id: "other-team-role-id", name: "Team: Dragons" },
+    ];
+    const multiTeamMember = {
+      id: "m1",
+      roles: {
+        cache: {
+          has: (id: string) => multiTeamMemberRoles.some((r) => r.id === id),
+          some: (fn: (r: any) => boolean) => multiTeamMemberRoles.some(fn),
+        },
+        remove: vi.fn().mockResolvedValue(undefined),
+      },
+    };
+    const singleTeamMemberRoles = [{ id: "team-role-id", name: "Team: Wizards" }];
+    const singleTeamMember = {
+      id: "m2",
+      roles: {
+        cache: {
+          has: (id: string) => singleTeamMemberRoles.some((r) => r.id === id),
+          some: (fn: (r: any) => boolean) => singleTeamMemberRoles.some(fn),
+        },
+        remove: vi.fn().mockResolvedValue(undefined),
+      },
+    };
+
+    const membersCollection = new Map([
+      ["m1", multiTeamMember],
+      ["m2", singleTeamMember],
+    ]);
+    const filteredMembers = {
+      map: vi.fn((fn: (m: any) => any) => [...membersCollection.values()].map(fn)),
+      filter: vi.fn((fn: (m: any) => boolean) => [...membersCollection.values()].filter(fn)),
+      size: 2,
+      [Symbol.iterator]: function* () {
+        yield* membersCollection.values();
+      },
+    };
+
+    const guild = {
+      id: "guild-1",
+      roles: {
+        cache: {
+          find: vi.fn((fn: (r: any) => boolean) => [teamsRole, captainRole].find(fn)),
+        },
+      },
+      members: { cache: { filter: vi.fn(() => filteredMembers) } },
+      channels: { cache: { get: vi.fn(() => undefined) } },
+    };
+
+    const teamRole = {
+      id: "team-role-id",
+      name: "Team: Wizards",
+      delete: vi.fn().mockResolvedValue(undefined),
+    };
+    const ctx: DeleteTeamContext = { guild: guild as any, db: {} as any, quizDate: "2026-08-07" };
+
+    await deleteTeamByRole(ctx, teamRole as any, TEAM);
+
+    // multi-team member should NOT have Teams role removed
+    const m1TeamsRoleCalls = multiTeamMember.roles.remove.mock.calls.filter(
+      (call: any[]) => call[0]?.name === "Teams",
+    );
+    expect(m1TeamsRoleCalls).toHaveLength(0);
+
+    // single-team member SHOULD have Teams role removed
+    const m2TeamsRoleCalls = singleTeamMember.roles.remove.mock.calls.filter(
+      (call: any[]) => call[0]?.name === "Teams",
+    );
+    expect(m2TeamsRoleCalls).toHaveLength(1);
   });
 
   it("returns 'Failed to delete team' when a non-Error is thrown", async () => {
