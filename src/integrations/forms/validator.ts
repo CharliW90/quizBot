@@ -1,10 +1,14 @@
 import type { forms_v1 } from "googleapis";
 import type { Result } from "../../utils/result.js";
 import { ok, err } from "../../utils/result.js";
+import { logger } from "../../utils/logger.js";
+
+const tags = { integration: "forms", fn: "validateFormStructure" };
 
 export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> {
-  const state = (form.settings as Record<string, unknown>)?.state;
-  if (state !== "CLOSED") {
+  const accepting = form.publishSettings?.publishState?.isAcceptingResponses;
+  if (accepting !== false) {
+    logger.warn({ ...tags, formId: form.formId, isAcceptingResponses: accepting }, "Form is still accepting responses");
     return err("Form is still accepting responses - close it before fetching");
   }
 
