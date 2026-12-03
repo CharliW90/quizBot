@@ -214,7 +214,7 @@ describe("promoteToCaptain", () => {
     expect(oldCaptain.roles.remove).toHaveBeenCalled();
   });
 
-  it("updates team captain in Firestore", async () => {
+  it("only updates captain in Firestore, does not touch members", async () => {
     const ctx = mockContext();
     const oldCaptain = mockMember("old");
     const newCaptain = mockMember("new");
@@ -224,8 +224,9 @@ describe("promoteToCaptain", () => {
 
     expect(updateTeam).toHaveBeenCalledWith({}, "guild-1", "2026-08-07", "Wizards", {
       captain: "new",
-      members: ["m1", "m2"],
     });
+    const writtenFields = (updateTeam as any).mock.calls[0][4];
+    expect(writtenFields).not.toHaveProperty("members");
   });
 
   it("returns err on role assignment failure", async () => {
