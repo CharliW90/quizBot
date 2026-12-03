@@ -159,6 +159,49 @@ describe("sendRound", () => {
     }
   });
 
+  it("resolves alias to team when alias target is lowercase but team name has mixed case", async () => {
+    const mixedCaseTeam: Team = {
+      name: "Quiz & Chill",
+      captain: "user-5",
+      members: ["user-5", "user-6"],
+      roleId: "role-5",
+      textChannelId: "channel-5",
+      voiceChannelId: "voice-5",
+      color: 0x0000ff,
+    };
+
+    const aliasedRound: RoundData = {
+      ...roundData,
+      responses: {
+        "quiz-chill": { answers: [{ answer: "Paris", score: 2, correct: true }], score: 2 },
+      },
+    };
+
+    mockGetRound.mockResolvedValue({ ok: true, data: aliasedRound });
+    mockGetAliases.mockResolvedValue({ ok: true, data: { "quiz-chill": "quiz & chill" } });
+    mockListTeams.mockResolvedValue({ ok: true, data: [mixedCaseTeam] });
+    mockPublishRound.mockResolvedValue({ ok: true, data: undefined });
+
+    const ch5 = { send: vi.fn() };
+    const guild = mockGuild({ "channel-5": ch5 });
+
+    const result = await sendRound({
+      db: "mock-db" as any,
+      guildId: "guild-1",
+      quizDate: "2026-06-06",
+      roundNumber: 1,
+      guild,
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.data.successes).toHaveLength(1);
+      expect(result.data.successes[0].teamName).toBe("Quiz & Chill");
+      expect(result.data.failures).toHaveLength(0);
+    }
+    expect(ch5.send).toHaveBeenCalled();
+  });
+
   it("reports failure when team not found in registered teams", async () => {
     mockGetRound.mockResolvedValue({ ok: true, data: roundData });
     mockGetAliases.mockResolvedValue({ ok: true, data: {} });

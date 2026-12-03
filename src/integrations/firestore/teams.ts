@@ -1,5 +1,6 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { ok, err, type Result } from "../../utils/result.js";
+import { sanitizeForFirestore } from "../../utils/sanitize.js";
 import { checkQuizNotEnded } from "./quiz.js";
 import { logger } from "../../utils/logger.js";
 
@@ -28,8 +29,9 @@ export async function createTeam(
 
   const record: Team = { ...team, registeredAt: new Date().toISOString() };
 
-  await db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(team.name).set(record);
-  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${team.name}` }, "Created team");
+  const docId = sanitizeForFirestore(team.name);
+  await db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(docId).set(record);
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${docId}` }, "Created team");
 
   return ok(record);
 }
@@ -40,9 +42,10 @@ export async function getTeam(
   quizDate: string,
   teamName: string,
 ): Promise<Result<Team>> {
+  const docId = sanitizeForFirestore(teamName);
   const snapshot = await db
     .collection(`guilds/${guildId}/quizzes/${quizDate}/teams`)
-    .doc(teamName)
+    .doc(docId)
     .get();
 
   if (!snapshot.exists) {
@@ -72,7 +75,8 @@ export async function deleteTeam(
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
   if (!guard.ok) return guard;
 
-  const docRef = db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(teamName);
+  const docId = sanitizeForFirestore(teamName);
+  const docRef = db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(docId);
 
   const snapshot = await docRef.get();
   if (!snapshot.exists) {
@@ -80,7 +84,7 @@ export async function deleteTeam(
   }
 
   await docRef.delete();
-  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${teamName}` }, "Deleted team");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${docId}` }, "Deleted team");
   return ok(undefined);
 }
 
@@ -94,7 +98,8 @@ export async function updateTeam(
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
   if (!guard.ok) return guard;
 
-  const docRef = db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(teamName);
+  const docId = sanitizeForFirestore(teamName);
+  const docRef = db.collection(`guilds/${guildId}/quizzes/${quizDate}/teams`).doc(docId);
 
   const snapshot = await docRef.get();
   if (!snapshot.exists) {
@@ -102,6 +107,6 @@ export async function updateTeam(
   }
 
   await docRef.update(fields);
-  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${teamName}`, fields: Object.keys(fields) }, "Updated team");
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/teams/${docId}`, fields: Object.keys(fields) }, "Updated team");
   return ok(undefined);
 }

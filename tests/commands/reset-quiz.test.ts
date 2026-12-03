@@ -67,7 +67,7 @@ describe("/reset-quiz", () => {
     });
 
     const interaction = mockInteraction("confirm");
-    interaction._reply.awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._reply.awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -83,7 +83,7 @@ describe("/reset-quiz", () => {
 
   it("cancels without resetting", async () => {
     const interaction = mockInteraction("cancel");
-    interaction._reply.awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+    interaction._reply.awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 
@@ -135,7 +135,7 @@ describe("/reset-quiz", () => {
     mockResetQuiz.mockResolvedValue({ ok: false, error: "Firestore unavailable" });
 
     const interaction = mockInteraction("confirm");
-    interaction._reply.awaitMessageComponent.mockResolvedValue({ customId: "confirm" });
+    interaction._reply.awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
     await command.execute(interaction);
 

@@ -42,10 +42,14 @@ export function createInteractionHandler(commands: Collection<string, Command>) 
 
       const content = "An unexpected error occurred. Please try again later.";
 
-      if (interaction.deferred || interaction.replied) {
-        await interaction.editReply({ content });
-      } else {
-        await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+      try {
+        if (interaction.deferred || interaction.replied) {
+          await interaction.editReply({ content });
+        } else {
+          await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+        }
+      } catch (replyError) {
+        logger.error({ ...tags, error: replyError, command: interaction.commandName }, "Failed to send error response");
       }
     }
   };

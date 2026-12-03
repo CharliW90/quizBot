@@ -110,6 +110,7 @@ const command: Command = {
         filter: (i) => i.user.id === interaction.user.id,
         time: CONFIRMATION_TIMEOUT_MS,
       });
+      await reply.deferUpdate();
 
       if (reply.customId === "cancel") {
         logger.info({ ...tags, teamName }, "User cancelled deletion");
@@ -127,21 +128,32 @@ const command: Command = {
         return;
       }
 
-      const summary = [
+      const lines = [
         `Role: ${result.data.deletedRole}`,
         `Channels: ${result.data.deletedChannels.join(", ") || "none found"}`,
         `Members affected: ${result.data.removedMemberCount}`,
-      ].join("\n");
+      ];
+
+      if (result.data.firestoreErrors.length > 0) {
+        lines.push("", "**Firestore cleanup failed:**", ...result.data.firestoreErrors);
+      }
+
+      const summary = lines.join("\n");
+      const hasFirestoreErrors = result.data.firestoreErrors.length > 0;
+      const title = hasFirestoreErrors
+        ? `Partially deleted ${teamRole.name}`
+        : `Deleted ${teamRole.name}`;
 
       logger.info(
-        { ...tags, teamName, deletedRole: result.data.deletedRole, deletedChannels: result.data.deletedChannels, removedMembers: result.data.removedMemberCount },
+        { ...tags, teamName, deletedRole: result.data.deletedRole, deletedChannels: result.data.deletedChannels, removedMembers: result.data.removedMemberCount, firestoreErrors: result.data.firestoreErrors },
         `Deletion complete for "${teamName}"`,
       );
 
       if (interaction.channel && "send" in interaction.channel) {
-        await interaction.channel.send({
-          embeds: [successEmbed(`Deleted ${teamRole.name}`, summary)],
-        });
+        const embed = hasFirestoreErrors
+          ? errorEmbed(title, summary)
+          : successEmbed(title, summary);
+        await interaction.channel.send({ embeds: [embed] });
       }
       await interaction.deleteReply();
     } catch (e: unknown) {

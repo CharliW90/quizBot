@@ -6,21 +6,10 @@ import {
   type RegisterTeamInput,
 } from "../../src/services/register-team.js";
 
-vi.mock("../../src/integrations/firestore/teams.js", () => ({
-  createTeam: vi.fn().mockResolvedValue({ ok: true, data: {} }),
-}));
-
 vi.mock("../../src/integrations/firestore/quiz.js", () => ({
   getQuiz: vi.fn().mockResolvedValue({ ok: false, error: "not found" }),
   createQuiz: vi.fn().mockResolvedValue({ ok: true, data: {} }),
-}));
-
-vi.mock("../../src/integrations/firestore/members.js", () => ({
-  setTeamMembers: vi.fn().mockResolvedValue({ ok: true, data: undefined }),
-}));
-
-vi.mock("../../src/integrations/firestore/aliases.js", () => ({
-  setAlias: vi.fn().mockResolvedValue({ ok: true, data: undefined }),
+  checkQuizNotEnded: vi.fn().mockResolvedValue({ ok: true, data: undefined }),
 }));
 
 vi.mock("../../src/integrations/firestore/users.js", () => ({
@@ -109,6 +98,22 @@ function setup() {
   const captain = mockMember("captain-1", "CaptainUser");
   const member1 = mockMember("member-1", "MemberOne");
 
+  const batchSet = vi.fn();
+  const batchCommit = vi.fn().mockResolvedValue(undefined);
+  const docRefs: Record<string, object> = {};
+  const getRef = (path: string) => {
+    if (!docRefs[path]) docRefs[path] = { path };
+    return docRefs[path];
+  };
+
+  const db = {
+    batch: vi.fn().mockReturnValue({ set: batchSet, commit: batchCommit }),
+    collection: vi.fn().mockImplementation((collPath: string) => ({
+      doc: vi.fn().mockImplementation((docId: string) => getRef(`${collPath}/${docId}`)),
+    })),
+    doc: vi.fn().mockImplementation((docPath: string) => getRef(docPath)),
+  };
+
   const input: RegisterTeamInput = {
     teamName: "Test Team",
     captain: captain as any,
@@ -118,13 +123,13 @@ function setup() {
 
   const ctx: RegisterTeamContext = {
     guild: guild as any,
-    db: {} as any,
+    db: db as any,
     quizDate: "2026-08-07",
     botRoleName: "Quizzy",
     categoryName: "QUIZ TEAMS",
   };
 
-  return { guild, captain, member1, input, ctx };
+  return { guild, captain, member1, input, ctx, db, batchSet, batchCommit };
 }
 
 describe("registerTeam", () => {
@@ -216,7 +221,7 @@ describe("registerTeam", () => {
 
     await registerTeam(input, ctx);
 
-    expect(mockCreateQuiz).toHaveBeenCalledWith({}, "guild-123", "2026-08-07");
+    expect(mockCreateQuiz).toHaveBeenCalledWith(expect.anything(), "guild-123", "2026-08-07");
   });
 
   it("skips quiz creation when quiz already exists", async () => {
@@ -233,45 +238,124 @@ describe("registerTeam", () => {
     expect(mockCreateQuiz).not.toHaveBeenCalled();
   });
 
-  it("calls Firestore createTeam with correct data", async () => {
-    const { input, ctx } = setup();
-    const { createTeam: mockCreateTeam } =
-      await import("../../src/integrations/firestore/teams.js");
+  describe("firestore batch", () => {
+    it("commits all writes in a single batch", async () => {
+      const { input, ctx, batchCommit } = setup();
+      await registerTeam(input, ctx);
 
-    await registerTeam(input, ctx);
+      expect(batchCommit).toHaveBeenCalledOnce();
+    });
 
-    expect(mockCreateTeam).toHaveBeenCalledWith({}, "guild-123", "2026-08-07", {
-      name: "Test Team",
-      captain: "captain-1",
-      members: ["captain-1", "member-1"],
-      roleId: "new-role-id",
-      textChannelId: "text-ch-id",
-      voiceChannelId: "voice-ch-id",
-      color: 0x3498db,
+    it("includes team document with correct data", async () => {
+      const { input, ctx, batchSet } = setup();
+      await registerTeam(input, ctx);
+
+      const teamCall = batchSet.mock.calls.find(
+        ([ref]: any[]) => ref?.path?.includes("/teams/"),
+      );
+      expect(teamCall).toBeDefined();
+      expect(teamCall![1]).toMatchObject({
+        name: "Test Team",
+        captain: "captain-1",
+        members: ["captain-1", "member-1"],
+        roleId: "new-role-id",
+        textChannelId: "text-ch-id",
+        voiceChannelId: "voice-ch-id",
+        color: 0x3498db,
+      });
+      expect(teamCall![1].registeredAt).toBeDefined();
+    });
+
+    it("includes member mappings for all member IDs", async () => {
+      const { input, ctx, batchSet } = setup();
+      await registerTeam(input, ctx);
+
+      const membersCall = batchSet.mock.calls.find(
+        ([ref]: any[]) => ref?.path?.includes("teamsMembers"),
+      );
+      expect(membersCall).toBeDefined();
+      expect(membersCall![1]).toEqual({
+        "captain-1": "test team",
+        "member-1": "test team",
+      });
+      expect(membersCall![2]).toEqual({ merge: true });
+    });
+
+    it("does not touch Firestore when Discord fails", async () => {
+      const { guild, input, ctx, batchCommit } = setup();
+      guild.channels.cache.find = vi.fn().mockReturnValue(undefined);
+
+      await registerTeam(input, ctx);
+
+      expect(batchCommit).not.toHaveBeenCalled();
+    });
+
+    it("rolls back Discord when batch commit fails", async () => {
+      const { guild, input, ctx, batchCommit } = setup();
+      batchCommit.mockRejectedValueOnce(new Error("Firestore unavailable"));
+
+      const result = await registerTeam(input, ctx);
+
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.error).toBe("Firestore unavailable");
+      }
+      expect(guild._mocks.createdRole.delete).toHaveBeenCalled();
+      expect(guild._mocks.createdTextChannel.delete).toHaveBeenCalled();
+      expect(guild._mocks.createdVoiceChannel.delete).toHaveBeenCalled();
     });
   });
 
-  it("calls setTeamMembers with all member IDs", async () => {
-    const { input, ctx } = setup();
-    const { setTeamMembers: mockSetMembers } =
-      await import("../../src/integrations/firestore/members.js");
+  describe("user tracking", () => {
+    it("calls addTeamMember for each member", async () => {
+      const { input, ctx } = setup();
+      const { addTeamMember: mockAddUser } =
+        await import("../../src/integrations/firestore/users.js");
 
-    await registerTeam(input, ctx);
+      await registerTeam(input, ctx);
 
-    expect(mockSetMembers).toHaveBeenCalledWith({}, "guild-123", "2026-08-07", "test team", [
-      "captain-1",
-      "member-1",
-    ]);
-  });
+      expect(mockAddUser).toHaveBeenCalledTimes(2);
+    });
 
-  it("calls addTeamMember for each member", async () => {
-    const { input, ctx } = setup();
-    const { addTeamMember: mockAddUser } =
-      await import("../../src/integrations/firestore/users.js");
+    it("returns ok when user tracking fails after successful batch", async () => {
+      const { input, ctx } = setup();
+      const { addTeamMember: mockAddUser } =
+        await import("../../src/integrations/firestore/users.js");
+      (mockAddUser as any).mockRejectedValueOnce(new Error("user tracking failed"));
 
-    await registerTeam(input, ctx);
+      const result = await registerTeam(input, ctx);
 
-    expect(mockAddUser).toHaveBeenCalledTimes(2);
+      expect(result.ok).toBe(true);
+    });
+
+    it("does not roll back Discord when user tracking fails", async () => {
+      const { guild, input, ctx } = setup();
+      const { addTeamMember: mockAddUser } =
+        await import("../../src/integrations/firestore/users.js");
+      (mockAddUser as any).mockRejectedValueOnce(new Error("user tracking failed"));
+
+      await registerTeam(input, ctx);
+
+      expect(guild._mocks.createdRole.delete).not.toHaveBeenCalled();
+      expect(guild._mocks.createdTextChannel.delete).not.toHaveBeenCalled();
+      expect(guild._mocks.createdVoiceChannel.delete).not.toHaveBeenCalled();
+    });
+
+    it("logs warning when user tracking fails", async () => {
+      const { input, ctx } = setup();
+      const { addTeamMember: mockAddUser } =
+        await import("../../src/integrations/firestore/users.js");
+      const { logger: mockLogger } =
+        await import("../../src/utils/logger.js");
+      (mockAddUser as any).mockRejectedValueOnce(new Error("user tracking failed"));
+
+      await registerTeam(input, ctx);
+
+      expect(mockLogger.warn).toHaveBeenCalledWith(
+        expect.objectContaining({ service: "register-team" }),
+        "User tracking failed (non-critical)",
+      );
+    });
   });
 
   describe("rollback", () => {
@@ -285,18 +369,18 @@ describe("registerTeam", () => {
       expect(guild._mocks.createdRole.delete).toHaveBeenCalled();
     });
 
-    it("rolls back all Discord resources when createTeam fails", async () => {
+    it("returns error without creating Discord resources when quiz has ended", async () => {
       const { guild, input, ctx } = setup();
-      const { createTeam: mockCreateTeam } =
-        await import("../../src/integrations/firestore/teams.js");
-      (mockCreateTeam as any).mockResolvedValueOnce({ ok: false, error: "quiz ended" });
+      const { checkQuizNotEnded } =
+        await import("../../src/integrations/firestore/quiz.js");
+      (checkQuizNotEnded as any).mockResolvedValueOnce({ ok: false, error: "quiz ended" });
 
       const result = await registerTeam(input, ctx);
 
       expect(result.ok).toBe(false);
-      expect(guild._mocks.createdRole.delete).toHaveBeenCalled();
-      expect(guild._mocks.createdTextChannel.delete).toHaveBeenCalled();
-      expect(guild._mocks.createdVoiceChannel.delete).toHaveBeenCalled();
+      if (!result.ok) expect(result.error).toBe("quiz ended");
+      expect(guild.roles.create).not.toHaveBeenCalled();
+      expect(guild.channels.create).not.toHaveBeenCalled();
     });
 
     it("continues rollback when a resource.delete() throws", async () => {
@@ -371,32 +455,28 @@ describe("registerTeam", () => {
   });
 
   describe("alias handling", () => {
-    it("sets alias when textified name differs from team name", async () => {
-      const { input, ctx } = setup();
+    it("batch includes alias when textified name differs from team name", async () => {
+      const { input, ctx, batchSet } = setup();
       input.teamName = "A+B Team";
-      const { setAlias: mockSetAlias } =
-        await import("../../src/integrations/firestore/aliases.js");
-
       await registerTeam(input, ctx);
 
-      expect(mockSetAlias).toHaveBeenCalledWith(
-        {},
-        "guild-123",
-        "2026-08-07",
-        "a＋b team",
-        "a+b team",
+      const aliasCalls = batchSet.mock.calls.filter(
+        ([ref]: any[]) => ref?.path?.includes("teamsAliases"),
       );
+      expect(aliasCalls).toHaveLength(1);
+      expect(aliasCalls[0][1]).toEqual({ "a＋b team": "a+b team" });
+      expect(aliasCalls[0][2]).toEqual({ merge: true });
     });
 
-    it("does not set alias when names match", async () => {
-      const { input, ctx } = setup();
+    it("batch does not include alias when names match", async () => {
+      const { input, ctx, batchSet } = setup();
       input.teamName = "simple";
-      const { setAlias: mockSetAlias } =
-        await import("../../src/integrations/firestore/aliases.js");
-
       await registerTeam(input, ctx);
 
-      expect(mockSetAlias).not.toHaveBeenCalled();
+      const aliasCalls = batchSet.mock.calls.filter(
+        ([ref]: any[]) => ref?.path?.includes("teamsAliases"),
+      );
+      expect(aliasCalls).toHaveLength(0);
     });
   });
 });

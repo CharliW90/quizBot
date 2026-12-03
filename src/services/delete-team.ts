@@ -19,6 +19,7 @@ export interface DeleteTeamResult {
   deletedRole: string;
   deletedChannels: string[];
   removedMemberCount: number;
+  firestoreErrors: string[];
 }
 
 export async function deleteTeamByRole(
@@ -59,15 +60,28 @@ export async function deleteTeamByRole(
     await teamRole.delete();
     logger.info({ ...tags, teamName: team.name, roleId: teamRole.id }, "Deleted team role");
 
-    await deleteTeamMembers(ctx.db, guild.id, ctx.quizDate, [...memberIds]);
-    await deleteAliasesForTeam(ctx.db, guild.id, ctx.quizDate, team.name);
-    await deleteTeamDoc(ctx.db, guild.id, ctx.quizDate, team.name);
-    logger.info({ ...tags, teamName: team.name }, "Firestore cleanup complete");
+    const firestoreErrors: string[] = [];
+
+    const membersResult = await deleteTeamMembers(ctx.db, guild.id, ctx.quizDate, [...memberIds]);
+    if (!membersResult.ok) firestoreErrors.push(`Failed to delete members: ${membersResult.error}`);
+
+    const aliasesResult = await deleteAliasesForTeam(ctx.db, guild.id, ctx.quizDate, team.name);
+    if (!aliasesResult.ok) firestoreErrors.push(`Failed to delete aliases: ${aliasesResult.error}`);
+
+    const teamDocResult = await deleteTeamDoc(ctx.db, guild.id, ctx.quizDate, team.name);
+    if (!teamDocResult.ok) firestoreErrors.push(`Failed to delete team doc: ${teamDocResult.error}`);
+
+    if (firestoreErrors.length > 0) {
+      logger.warn({ ...tags, teamName: team.name, firestoreErrors }, "Firestore cleanup partially failed");
+    } else {
+      logger.info({ ...tags, teamName: team.name }, "Firestore cleanup complete");
+    }
 
     return ok({
       deletedRole: teamRole.name,
       deletedChannels,
       removedMemberCount: teamMembers.size,
+      firestoreErrors,
     });
   } catch (error) {
     logger.error({ ...tags, error }, "deleteTeamByRole failed");

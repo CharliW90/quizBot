@@ -21,6 +21,7 @@ vi.mock("../../src/integrations/firestore/aliases.js", () => ({
 }));
 
 const mockForm = {
+  settings: { state: "CLOSED" },
   items: [
     { questionItem: { question: { questionId: "q-team" } } },
     {
@@ -63,8 +64,8 @@ const mockResponses = [
 function makeMockFormsClient() {
   return {
     getForm: mockGetForm,
+    isFormClosed: (form: { settings?: { state?: string } }) => form?.settings?.state === "CLOSED",
     listResponses: mockListResponses,
-    isFormClosed: vi.fn(),
   };
 }
 
@@ -99,8 +100,8 @@ describe("fetchRound", () => {
     });
 
     expect(result.ok).toBe(true);
-    expect(mockListResponses).toHaveBeenCalledWith("form-abc");
     expect(mockGetForm).toHaveBeenCalledWith("form-abc");
+    expect(mockListResponses).toHaveBeenCalledWith("form-abc", true);
     expect(mockStoreRound).toHaveBeenCalledWith(
       "mock-db",
       "guild-1",
@@ -148,9 +149,12 @@ describe("fetchRound", () => {
 
   it("returns error when form is still open", async () => {
     mockGetFormIds.mockResolvedValue({ ok: true, data: { "1": "form-abc" } });
-    mockListResponses.mockResolvedValue({
-      ok: false,
-      error: "Form is still accepting responses - close it before fetching",
+    mockGetForm.mockResolvedValue({
+      settings: { state: "OPEN" },
+      items: [
+        { questionItem: { question: { questionId: "q-team" } } },
+        { title: "Q1", questionItem: { question: { questionId: "q1", grading: { pointValue: 2 } } } },
+      ],
     });
 
     const result = await fetchRound({
@@ -165,12 +169,12 @@ describe("fetchRound", () => {
     if (!result.ok) {
       expect(result.error).toContain("still accepting responses");
     }
+    expect(mockListResponses).not.toHaveBeenCalled();
   });
 
   it("returns error when form structure is invalid", async () => {
     mockGetFormIds.mockResolvedValue({ ok: true, data: { "1": "form-abc" } });
-    mockListResponses.mockResolvedValue({ ok: true, data: mockResponses });
-    mockGetForm.mockResolvedValue({ items: [] });
+    mockGetForm.mockResolvedValue({ settings: { state: "CLOSED" }, items: [] });
 
     const result = await fetchRound({
       db: "mock-db" as any,
@@ -184,6 +188,7 @@ describe("fetchRound", () => {
     if (!result.ok) {
       expect(result.error).toContain("no items");
     }
+    expect(mockListResponses).not.toHaveBeenCalled();
   });
 
   it("passes parsed responses to storeRound correctly", async () => {

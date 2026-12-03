@@ -66,7 +66,7 @@ describe("teams", () => {
       const result = await createTeam(db as any, "guild-1", "2026-06-06", team);
 
       expect(result.ok).toBe(true);
-      expect(db._store["guilds/guild-1/quizzes/2026-06-06/teams/The Quizzicals"]).toMatchObject({
+      expect(db._store["guilds/guild-1/quizzes/2026-06-06/teams/the quizzicals"]).toMatchObject({
         captain: "user-123",
         members: ["user-123", "user-456"],
         roleId: "role-789",
@@ -74,6 +74,24 @@ describe("teams", () => {
         voiceChannelId: "channel-222",
         color: 0xff5733,
       });
+    });
+
+    it("sanitizes slashes in team name for doc ID", async () => {
+      const team = {
+        name: "AC/DC",
+        captain: "user-1",
+        members: ["user-1"],
+        roleId: "r1",
+        textChannelId: "t1",
+        voiceChannelId: "v1",
+        color: 0xf00,
+      };
+
+      const result = await createTeam(db as any, "guild-1", "2026-06-06", team);
+
+      expect(result.ok).toBe(true);
+      expect(db._store["guilds/guild-1/quizzes/2026-06-06/teams/ac_dc"]).toBeDefined();
+      expect(db._store["guilds/guild-1/quizzes/2026-06-06/teams/ac_dc"].name).toBe("AC/DC");
     });
 
     it("rejects when quiz is ended", async () => {
@@ -101,7 +119,7 @@ describe("teams", () => {
   describe("getTeam", () => {
     it("returns the team when it exists", async () => {
       // Pre-populate the store
-      db._store["guilds/guild-1/quizzes/2026-06-06/teams/The Quizzicals"] = {
+      db._store["guilds/guild-1/quizzes/2026-06-06/teams/the quizzicals"] = {
         captain: "user-123",
         members: ["user-123"],
         roleId: "role-789",
@@ -132,7 +150,7 @@ describe("teams", () => {
 
   describe("listTeams", () => {
     it("returns all teams for a quiz session", async () => {
-      db._store["guilds/guild-1/quizzes/2026-06-06/teams/Alpha"] = {
+      db._store["guilds/guild-1/quizzes/2026-06-06/teams/alpha"] = {
         name: "Alpha",
         captain: "user-1",
         members: ["user-1"],
@@ -141,7 +159,7 @@ describe("teams", () => {
         voiceChannelId: "v1",
         color: 0xaaa,
       };
-      db._store["guilds/guild-1/quizzes/2026-06-06/teams/Beta"] = {
+      db._store["guilds/guild-1/quizzes/2026-06-06/teams/beta"] = {
         name: "Beta",
         captain: "user-2",
         members: ["user-2"],
@@ -173,7 +191,7 @@ describe("teams", () => {
 
   describe("deleteTeam", () => {
     it("removes the team from the store", async () => {
-      db._store["guilds/guild-1/quizzes/2026-06-06/teams/Doomed"] = {
+      db._store["guilds/guild-1/quizzes/2026-06-06/teams/doomed"] = {
         name: "Doomed",
         captain: "user-1",
         members: ["user-1"],
@@ -186,7 +204,7 @@ describe("teams", () => {
       const result = await deleteTeam(db as any, "guild-1", "2026-06-06", "Doomed");
 
       expect(result.ok).toBe(true);
-      expect(db._store["guilds/guild-1/quizzes/2026-06-06/teams/Doomed"]).toBeUndefined();
+      expect(db._store["guilds/guild-1/quizzes/2026-06-06/teams/doomed"]).toBeUndefined();
     });
 
     it("rejects when quiz is ended", async () => {
@@ -212,7 +230,7 @@ describe("teams", () => {
 
   describe("updateTeam", () => {
     it("updates only the specified fields", async () => {
-      db._store["guilds/guild-1/quizzes/2026-06-06/teams/Foxes"] = {
+      db._store["guilds/guild-1/quizzes/2026-06-06/teams/foxes"] = {
         name: "Foxes",
         captain: "user-1",
         members: ["user-1", "user-2"],
@@ -228,7 +246,7 @@ describe("teams", () => {
       });
 
       expect(result.ok).toBe(true);
-      const stored = db._store["guilds/guild-1/quizzes/2026-06-06/teams/Foxes"];
+      const stored = db._store["guilds/guild-1/quizzes/2026-06-06/teams/foxes"];
       expect(stored.captain).toBe("user-2");
       expect(stored.color).toBe(0x0f0);
       expect(stored.members).toEqual(["user-1", "user-2"]);

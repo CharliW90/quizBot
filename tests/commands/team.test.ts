@@ -5,6 +5,10 @@ vi.mock("../../src/integrations/firestore/client.js", () => ({
   getDb: vi.fn(() => "mock-db"),
 }));
 
+vi.mock("../../src/integrations/firestore/members.js", () => ({
+  checkMembersRegistered: vi.fn(),
+}));
+
 vi.mock("../../src/integrations/firestore/teams.js", () => ({
   getTeam: vi.fn(),
 }));
@@ -33,6 +37,7 @@ vi.mock("../../src/utils/quiz-date.js", () => ({
   getQuizDate: vi.fn(() => "2026-01-01"),
 }));
 
+import { checkMembersRegistered } from "../../src/integrations/firestore/members.js";
 import { getTeam } from "../../src/integrations/firestore/teams.js";
 import {
   addMembers,
@@ -41,6 +46,7 @@ import {
 } from "../../src/services/team-members.js";
 import command from "../../src/commands/team.js";
 
+const mockCheckMembersRegistered = vi.mocked(checkMembersRegistered);
 const mockGetTeam = vi.mocked(getTeam);
 const mockAddMembers = vi.mocked(addMembers);
 const mockRemoveMembers = vi.mocked(removeMembers);
@@ -92,7 +98,7 @@ function mockInteraction(
     teamInFirestore = false,
   } = opts;
 
-  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "confirm" });
+  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
   const fetchReply = vi.fn().mockResolvedValue({ awaitMessageComponent });
 
   const memberRolesHas = vi.fn((roleId: string) => {
@@ -206,6 +212,7 @@ function mockInteraction(
 describe("/team", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockCheckMembersRegistered.mockResolvedValue({ ok: true, data: [] });
     mockAddMembers.mockResolvedValue({ ok: true, data: undefined });
     mockRemoveMembers.mockResolvedValue({ ok: true, data: undefined });
     mockPromoteToCaptain.mockResolvedValue({ ok: true, data: undefined });
@@ -427,6 +434,54 @@ describe("/team", () => {
         expect(interaction.deleteReply).toHaveBeenCalled();
       });
 
+      it("rejects members already registered to another team", async () => {
+        const member = mockMember("m1");
+        mockCheckMembersRegistered.mockResolvedValue({
+          ok: true,
+          data: [{ userId: "m1", teamName: "other team" }],
+        });
+        const interaction = mockInteraction("add-member", { members: [member] });
+
+        await command.execute(interaction);
+
+        expect(mockAddMembers).not.toHaveBeenCalled();
+        expect(interaction.editReply).toHaveBeenCalledWith(
+          expect.objectContaining({
+            embeds: [
+              expect.objectContaining({
+                data: expect.objectContaining({ title: "Already Registered" }),
+              }),
+            ],
+          }),
+        );
+      });
+
+      it("rejects only conflicting members in a mixed group", async () => {
+        const m1 = mockMember("m1");
+        const m2 = mockMember("m2");
+        mockCheckMembersRegistered.mockResolvedValue({
+          ok: true,
+          data: [{ userId: "m1", teamName: "other team" }],
+        });
+        const interaction = mockInteraction("add-member", { members: [m1, m2] });
+
+        await command.execute(interaction);
+
+        expect(mockAddMembers).not.toHaveBeenCalled();
+        expect(interaction.editReply).toHaveBeenCalledWith(
+          expect.objectContaining({
+            embeds: [
+              expect.objectContaining({
+                data: expect.objectContaining({
+                  title: "Already Registered",
+                  description: expect.stringContaining("other team"),
+                }),
+              }),
+            ],
+          }),
+        );
+      });
+
       it("shows error when addMembers fails", async () => {
         mockAddMembers.mockResolvedValue({ ok: false, error: "DB write failed" });
         const interaction = mockInteraction("add-member");
@@ -446,8 +501,12 @@ describe("/team", () => {
     });
 
     describe("remove-member", () => {
-      it("calls removeMembers on confirm", async () => {
+      it("calls removeMembers on confirm when member is on the team", async () => {
         const member = mockMember("m1");
+        mockCheckMembersRegistered.mockResolvedValue({
+          ok: true,
+          data: [{ userId: "m1", teamName: "test team" }],
+        });
         const interaction = mockInteraction("remove-member", { members: [member] });
 
         await command.execute(interaction);
@@ -458,6 +517,50 @@ describe("/team", () => {
         );
         expect(interaction.channel.send).toHaveBeenCalled();
         expect(interaction.deleteReply).toHaveBeenCalled();
+      });
+
+      it("rejects removing a member who is not on any team", async () => {
+        const member = mockMember("m1");
+        mockCheckMembersRegistered.mockResolvedValue({ ok: true, data: [] });
+        const interaction = mockInteraction("remove-member", { members: [member] });
+
+        await command.execute(interaction);
+
+        expect(mockRemoveMembers).not.toHaveBeenCalled();
+        expect(interaction.editReply).toHaveBeenCalledWith(
+          expect.objectContaining({
+            embeds: [
+              expect.objectContaining({
+                data: expect.objectContaining({ title: "Not On Team" }),
+              }),
+            ],
+          }),
+        );
+      });
+
+      it("rejects removing a member who is on a different team", async () => {
+        const member = mockMember("m1");
+        mockCheckMembersRegistered.mockResolvedValue({
+          ok: true,
+          data: [{ userId: "m1", teamName: "other team" }],
+        });
+        const interaction = mockInteraction("remove-member", { members: [member] });
+
+        await command.execute(interaction);
+
+        expect(mockRemoveMembers).not.toHaveBeenCalled();
+        expect(interaction.editReply).toHaveBeenCalledWith(
+          expect.objectContaining({
+            embeds: [
+              expect.objectContaining({
+                data: expect.objectContaining({
+                  title: "Not On Team",
+                  description: expect.stringContaining("other team"),
+                }),
+              }),
+            ],
+          }),
+        );
       });
     });
 
@@ -534,7 +637,7 @@ describe("/team", () => {
 
     it("cancels when user clicks cancel", async () => {
       const interaction = mockInteraction("add-member");
-      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
       await command.execute(interaction);
 

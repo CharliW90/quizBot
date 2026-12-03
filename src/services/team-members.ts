@@ -93,10 +93,8 @@ export async function promoteToCaptain(
     ]);
     logger.info({ ...tags, teamName: ctx.teamName, newCaptain: newCaptain.id, oldCaptain: currentCaptain.id }, "Captain promoted");
 
-    const updatedMembers = getAllTeamMemberIds(ctx).filter((id) => id !== newCaptain.id);
     await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
       captain: newCaptain.id,
-      members: updatedMembers,
     });
 
     return ok(undefined);

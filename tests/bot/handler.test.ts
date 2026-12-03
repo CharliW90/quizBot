@@ -152,4 +152,26 @@ describe("createInteractionHandler", () => {
       expect.objectContaining({ content: expect.stringContaining("unexpected error") }),
     );
   });
+
+  it("swallows the error if the error reply itself throws (e.g. expired interaction token)", async () => {
+    const { logger } = await import("../../src/utils/logger.js");
+    const commands = new Collection<string, Command>();
+    commands.set("slow", {
+      data: { name: "slow" } as unknown as Command["data"],
+      execute: () => {
+        throw new Error("command failed");
+      },
+    });
+
+    const handler = createInteractionHandler(commands);
+    const interaction = mockInteraction("slow", false, true);
+    interaction.editReply.mockRejectedValue(new Error("Unknown interaction"));
+
+    await handler(interaction as never);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ component: "handler" }),
+      expect.stringContaining("Failed to send error response"),
+    );
+  });
 });

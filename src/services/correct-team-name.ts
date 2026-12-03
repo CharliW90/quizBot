@@ -34,6 +34,10 @@ export async function correctTeamName(
   }
 
   for (const round of affectedRounds) {
+    if (correctName in round.responses) {
+      return err(`"${correctName}" already has responses in round ${round.roundNumber} - correction would overwrite existing data`);
+    }
+
     const newResponses = { ...round.responses };
     newResponses[correctName] = newResponses[incorrectName];
     delete newResponses[incorrectName];

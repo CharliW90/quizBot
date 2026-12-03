@@ -57,6 +57,7 @@ describe("/end-quiz", () => {
     const interaction = mockInteraction("confirm");
     interaction._reply.awaitMessageComponent.mockResolvedValue({
       customId: "confirm",
+      deferUpdate: vi.fn(),
     });
 
     await command.execute(interaction);
@@ -74,6 +75,7 @@ describe("/end-quiz", () => {
     const interaction = mockInteraction("confirm", "2026-05-01");
     interaction._reply.awaitMessageComponent.mockResolvedValue({
       customId: "confirm",
+      deferUpdate: vi.fn(),
     });
 
     await command.execute(interaction);
@@ -88,6 +90,7 @@ describe("/end-quiz", () => {
     const interaction = mockInteraction("confirm");
     interaction._reply.awaitMessageComponent.mockResolvedValue({
       customId: "confirm",
+      deferUpdate: vi.fn(),
     });
 
     await command.execute(interaction);
@@ -101,6 +104,7 @@ describe("/end-quiz", () => {
     const interaction = mockInteraction("cancel");
     interaction._reply.awaitMessageComponent.mockResolvedValue({
       customId: "cancel",
+      deferUpdate: vi.fn(),
     });
 
     await command.execute(interaction);
@@ -131,6 +135,7 @@ describe("/end-quiz", () => {
     const interaction = mockInteraction("confirm");
     interaction._reply.awaitMessageComponent.mockResolvedValue({
       customId: "confirm",
+      deferUpdate: vi.fn(),
     });
 
     await command.execute(interaction);
@@ -145,6 +150,7 @@ describe("/end-quiz", () => {
     const interaction = mockInteraction("cancel");
     interaction._reply.awaitMessageComponent.mockResolvedValue({
       customId: "cancel",
+      deferUpdate: vi.fn(),
     });
 
     await command.execute(interaction);

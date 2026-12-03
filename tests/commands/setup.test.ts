@@ -27,7 +27,7 @@ const mockSetAdminChannel = vi.mocked(setAdminChannel);
 const mockNotifyAdmin = vi.mocked(notifyAdminChannel);
 
 function mockFormInteraction(options: { round: number; form_id: string }) {
-  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "confirm" });
+  const awaitMessageComponent = vi.fn().mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
 
   return {
     guild: {
@@ -62,7 +62,7 @@ function mockAdminChannelInteraction(opts?: { cancelOrTimeout?: "cancel" | "time
   const customId = opts?.cancelOrTimeout === "cancel" ? "cancel" : "confirm";
   const awaitMessageComponent = opts?.cancelOrTimeout === "timeout"
     ? vi.fn().mockRejectedValue(new Error("Collector received no interactions before ending with reason: time"))
-    : vi.fn().mockResolvedValue({ customId });
+    : vi.fn().mockResolvedValue({ customId, deferUpdate: vi.fn() });
 
   return {
     guild: {
@@ -175,7 +175,7 @@ describe("/setup", () => {
     it("cancels when user declines admin channel setup", async () => {
       mockGetAdminChannel.mockResolvedValue({ ok: true, data: null });
       const interaction = mockFormInteraction({ round: 1, form_id: "form-abc" });
-      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel" });
+      interaction._awaitMessageComponent.mockResolvedValue({ customId: "cancel", deferUpdate: vi.fn() });
 
       await command.execute(interaction);
 
