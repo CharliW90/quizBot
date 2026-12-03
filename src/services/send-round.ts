@@ -79,7 +79,7 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
 
   const teamsByName = new Map<string, Team>();
   for (const team of teamsResult.data) {
-    teamsByName.set(team.name, team);
+    teamsByName.set(team.name.toLowerCase(), team);
   }
 
   const successes: SendSuccess[] = [];
@@ -87,7 +87,7 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
 
   for (const [formName, response] of Object.entries(roundResult.data.responses)) {
     const resolvedName = aliases[formName] ?? formName;
-    const team = teamsByName.get(resolvedName);
+    const team = teamsByName.get(resolvedName.toLowerCase());
 
     if (!team) {
       const reason = `"${formName}" not registered - use /correction to fix`;
@@ -100,20 +100,20 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
       const channel = await guild.channels.fetch(team.textChannelId);
       if (!channel || !("send" in channel)) {
         const reason = "Text channel no longer exists or bot cannot access it";
-        failures.push({ teamName: resolvedName, reason });
-        logger.warn({ ...tags, teamName: resolvedName, reason }, "Failed to send to team");
+        failures.push({ teamName: team.name, reason });
+        logger.warn({ ...tags, teamName: team.name, reason }, "Failed to send to team");
         continue;
       }
 
-      const embed = buildTeamEmbed(resolvedName, roundNumber, response, team.color);
+      const embed = buildTeamEmbed(team.name, roundNumber, response, team.color);
       await channel.send({ embeds: [embed] });
-      successes.push({ teamName: resolvedName, formName });
-      logger.info({ ...tags, teamName: resolvedName, roundNumber }, "Sent results to team");
+      successes.push({ teamName: team.name, formName });
+      logger.info({ ...tags, teamName: team.name, roundNumber }, "Sent results to team");
     } catch (e: unknown) {
       const message = e instanceof Error ? e.message : "Unknown error";
       const reason = `Failed to send to channel: ${message}`;
-      failures.push({ teamName: resolvedName, reason });
-      logger.warn({ ...tags, teamName: resolvedName, reason }, "Failed to send to team");
+      failures.push({ teamName: team.name, reason });
+      logger.warn({ ...tags, teamName: team.name, reason }, "Failed to send to team");
     }
   }
 
