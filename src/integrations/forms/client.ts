@@ -31,7 +31,7 @@ export function createFormsClient() {
 
   const isFormClosed = (form: forms_v1.Schema$Form): boolean => {
     const accepting = form.publishSettings?.publishState?.isAcceptingResponses;
-    const closed = accepting === false;
+    const closed = accepting !== true;
     logger.info(
       { ...tags, formId: form.formId, isAcceptingResponses: accepting, closed, publishSettings: form.publishSettings, formKeys: Object.keys(form) },
       "Checked form closed state",

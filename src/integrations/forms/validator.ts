@@ -7,7 +7,7 @@ const tags = { integration: "forms" };
 
 export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> {
   const accepting = form.publishSettings?.publishState?.isAcceptingResponses;
-  if (accepting !== false) {
+  if (accepting === true) {
     logger.warn(
       { ...tags, formId: form.formId, isAcceptingResponses: accepting, publishSettings: form.publishSettings, formKeys: Object.keys(form) },
       "Form is still accepting responses",
