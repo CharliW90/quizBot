@@ -1,5 +1,8 @@
 import type { Guild, Role, TextChannel, VoiceChannel } from "discord.js";
 import type { Team } from "../integrations/firestore/teams.js";
+import { logger } from "../utils/logger.js";
+
+const tags = { service: "resolve-team" };
 
 export type MissingResource = "role" | "textChannel" | "voiceChannel";
 
@@ -21,6 +24,12 @@ export async function resolveTeamResources(guild: Guild, team: Team): Promise<Te
   if (!role) missing.push("role");
   if (!textChannel) missing.push("textChannel");
   if (!voiceChannel) missing.push("voiceChannel");
+
+  if (missing.length > 0) {
+    logger.warn({ ...tags, teamName: team.name, roleId: team.roleId, textChannelId: team.textChannelId, voiceChannelId: team.voiceChannelId, missing }, "Team has missing Discord resources");
+  } else {
+    logger.info({ ...tags, teamName: team.name }, "All Discord resources resolved");
+  }
 
   return { role, textChannel, voiceChannel, missing };
 }

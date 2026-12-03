@@ -51,9 +51,11 @@ export async function registerTeam(
   const allMemberIds = allMembers.map((m) => m.id);
   const textifiedName = textifyTeamName(input.teamName);
 
-  // 0. Guard: ensure quiz hasn't ended before doing any work
   const guard = await checkQuizNotEnded(ctx.db, ctx.guild.id, ctx.quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, teamName: input.teamName, quizDate: ctx.quizDate }, "Registration blocked - quiz has ended");
+    return guard;
+  }
 
   try {
     // 1. Create team role
@@ -117,9 +119,9 @@ export async function registerTeam(
     history.push({ type: "channel", resource: voiceChannel as VoiceChannel });
     logger.info({ ...tags, teamName: input.teamName, channelName: input.teamName }, "Created voice channel");
 
-    // 7. Firestore: create quiz entry if this is the first team
     const quizCheck = await getQuiz(ctx.db, ctx.guild.id, ctx.quizDate);
     if (!quizCheck.ok) {
+      logger.info({ ...tags, teamName: input.teamName, quizDate: ctx.quizDate }, "No existing quiz found, creating new quiz entry");
       await createQuiz(ctx.db, ctx.guild.id, ctx.quizDate);
     }
 

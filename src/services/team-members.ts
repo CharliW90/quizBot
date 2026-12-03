@@ -31,6 +31,7 @@ export async function addMembers(
 
     const memberIds = members.map((m) => m.id);
     await setTeamMembers(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName.toLowerCase(), memberIds);
+    logger.info({ ...tags, teamName: ctx.teamName, memberIds }, "Stored team members in Firestore");
 
     const teamResult = await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
       members: getAllTeamMemberIds(ctx),
@@ -66,11 +67,15 @@ export async function removeMembers(
 
     const memberIds = members.map((m) => m.id);
     await deleteTeamMembers(ctx.db, ctx.guild.id, ctx.quizDate, memberIds);
+    logger.info({ ...tags, teamName: ctx.teamName, memberIds }, "Deleted team members from Firestore");
 
     const remainingIds = getAllTeamMemberIds(ctx);
-    await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
+    const updateResult = await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
       members: remainingIds,
     });
+    if (!updateResult.ok) {
+      logger.warn({ ...tags, teamName: ctx.teamName }, "Failed to update team after member removal");
+    }
 
     logger.info({ ...tags, teamName: ctx.teamName, removedCount: members.length }, "Remove members complete");
     return ok(undefined);
@@ -98,9 +103,12 @@ export async function promoteToCaptain(
     ]);
     logger.info({ ...tags, teamName: ctx.teamName, newCaptain: newCaptain.id, oldCaptain: currentCaptain.id }, "Captain promoted");
 
-    await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
+    const updateResult = await updateTeam(ctx.db, ctx.guild.id, ctx.quizDate, ctx.teamName, {
       captain: newCaptain.id,
     });
+    if (!updateResult.ok) {
+      logger.warn({ ...tags, teamName: ctx.teamName }, "Failed to update team captain in Firestore");
+    }
 
     return ok(undefined);
   } catch (error) {

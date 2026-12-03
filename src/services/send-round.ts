@@ -69,13 +69,20 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
   logger.info({ ...tags, roundNumber, guildId }, "Starting send");
 
   const roundResult = await getRound(db, guildId, quizDate, roundNumber);
-  if (!roundResult.ok) return roundResult;
+  if (!roundResult.ok) {
+    logger.warn({ ...tags, roundNumber, guildId, quizDate }, "Failed to load round data");
+    return roundResult;
+  }
 
   const aliasResult = await getAliases(db, guildId, quizDate);
   const aliases = aliasResult.ok ? aliasResult.data : {};
+  logger.info({ ...tags, roundNumber, aliasCount: Object.keys(aliases).length }, "Loaded aliases");
 
   const teamsResult = await listTeams(db, guildId, quizDate);
-  if (!teamsResult.ok) return teamsResult;
+  if (!teamsResult.ok) {
+    logger.warn({ ...tags, guildId, quizDate }, "Failed to list teams");
+    return teamsResult;
+  }
 
   const teamsByName = new Map<string, Team>();
   for (const team of teamsResult.data) {
