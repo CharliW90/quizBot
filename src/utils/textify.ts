@@ -11,5 +11,11 @@ export function textifyTeamName(name: string): string {
 
   const chars = s.split("");
   const filtered = chars.filter((c) => /[\w＋–´ ]/.test(c));
-  return filtered.join("");
+  const result = filtered.join("").trim();
+
+  if (result.length === 0) {
+    throw new Error("Team name produces empty text after sanitisation");
+  }
+
+  return result;
 }

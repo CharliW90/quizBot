@@ -50,7 +50,15 @@ describe("textifyTeamName", () => {
     expect(textifyTeamName("quiz wizards")).toBe("quiz wizards");
   });
 
-  it("handles empty string", () => {
-    expect(textifyTeamName("")).toBe("");
+  it("throws on empty string input", () => {
+    expect(() => textifyTeamName("")).toThrow("Team name produces empty text after sanitisation");
+  });
+
+  it("throws when all characters are stripped, producing an empty result", () => {
+    expect(() => textifyTeamName("####")).toThrow("Team name produces empty text after sanitisation");
+  });
+
+  it("throws when only whitespace remains after stripping", () => {
+    expect(() => textifyTeamName("# # #")).toThrow("Team name produces empty text after sanitisation");
   });
 });
