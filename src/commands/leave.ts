@@ -11,6 +11,7 @@ import {
 } from "discord.js";
 import type { Command } from "../bot/types.js";
 import { getDb } from "../integrations/firestore/client.js";
+import { getTeam } from "../integrations/firestore/teams.js";
 import { removeMembers } from "../services/team-members.js";
 import { EMBED_AUTHOR, EMBED_IMAGES, errorEmbed } from "../utils/embeds.js";
 import { logger } from "../utils/logger.js";
@@ -165,8 +166,8 @@ const command: Command = {
       });
 
       // Notify the team channel
-      const teamChannelName = teamName.toLowerCase().replaceAll(" ", "-");
-      const teamChannel = guild.channels.cache.find((ch) => ch.name === teamChannelName);
+      const teamDoc = await getTeam(db, guild.id, quizDate, teamName);
+      const teamChannel = teamDoc.ok ? guild.channels.cache.get(teamDoc.data.textChannelId) : undefined;
       if (teamChannel && "send" in teamChannel && interaction.channelId !== teamChannel.id) {
         await teamChannel.send({ content: `${interaction.user} has left the team.` });
       }

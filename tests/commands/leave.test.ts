@@ -25,10 +25,16 @@ vi.mock("../../src/utils/logger.js", () => ({
   logger: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
+vi.mock("../../src/integrations/firestore/teams.js", () => ({
+  getTeam: vi.fn(),
+}));
+
 import { removeMembers } from "../../src/services/team-members.js";
+import { getTeam } from "../../src/integrations/firestore/teams.js";
 import command from "../../src/commands/leave.js";
 
 const mockRemoveMembers = vi.mocked(removeMembers);
+const mockGetTeam = vi.mocked(getTeam);
 
 function mockTeamRole() {
   return { id: "team-role-1", name: "Team: The Foxes", color: 0x3498db };
@@ -111,9 +117,9 @@ function mockInteraction(opts: {
   };
 
   const guildChannelsCache = {
-    find: vi.fn((fn: (ch: any) => boolean) => {
-      const channels = [teamChannel];
-      return channels.find(fn);
+    get: vi.fn((id: string) => {
+      if (id === "team-channel-1") return teamChannel;
+      return undefined;
     }),
   };
 
@@ -152,6 +158,7 @@ function mockInteraction(opts: {
 describe("/leave", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetTeam.mockResolvedValue({ ok: true, data: { textChannelId: "team-channel-1" } } as any);
   });
 
   it("replies with error when not in a guild", async () => {
@@ -224,6 +231,26 @@ describe("/leave", () => {
 
     await command.execute(interaction);
 
+    expect(interaction._teamChannel.send).toHaveBeenCalledWith(
+      expect.objectContaining({ content: expect.stringContaining("has left the team") }),
+    );
+  });
+
+  it("notifies the team channel by stored ID even with special characters in name", async () => {
+    mockRemoveMembers.mockResolvedValue({ ok: true, data: undefined });
+    const interaction = mockInteraction();
+
+    const specialRole = { id: "team-role-1", name: "Team: Rock & Roll", color: 0x3498db };
+    interaction.member.roles.cache.find = vi.fn((fn: (r: any) => boolean) => {
+      if (fn(specialRole)) return specialRole;
+      return undefined;
+    });
+
+    interaction._awaitMessageComponent.mockResolvedValue({ customId: "confirm", deferUpdate: vi.fn() });
+
+    await command.execute(interaction);
+
+    expect(mockGetTeam).toHaveBeenCalledWith("mock-db", "guild-1", "2026-01-01", "Rock & Roll");
     expect(interaction._teamChannel.send).toHaveBeenCalledWith(
       expect.objectContaining({ content: expect.stringContaining("has left the team") }),
     );
