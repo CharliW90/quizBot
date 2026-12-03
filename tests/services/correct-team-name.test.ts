@@ -178,6 +178,40 @@ describe("correctTeamName", () => {
     }
   });
 
+  it("returns error when correct name already has responses in a round", async () => {
+    mockListRounds.mockResolvedValue({
+      ok: true,
+      data: [
+        {
+          roundNumber: 1,
+          formId: "f1",
+          responses: {
+            "Typo Team": { answers: [{ answer: "A", score: 1, correct: true }], score: 1 },
+            "Real Team": { answers: [{ answer: "B", score: 2, correct: true }], score: 2 },
+          },
+          fetchedAt: "2026-06-06T19:00:00Z",
+          publishedAt: null,
+          history: [],
+        },
+      ],
+    });
+
+    const result = await correctTeamName({
+      db: "mock-db" as any,
+      guildId: "guild-1",
+      quizDate: "2026-06-06",
+      incorrectName: "Typo Team",
+      correctName: "Real Team",
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error).toContain("Real Team");
+      expect(result.error).toContain("already has responses in round 1");
+    }
+    expect(mockStoreRound).not.toHaveBeenCalled();
+  });
+
   it("returns error when listRounds fails", async () => {
     mockListRounds.mockResolvedValue({ ok: false, error: "db error" });
 
