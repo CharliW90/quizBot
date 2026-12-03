@@ -173,6 +173,7 @@ export async function migrateGuild(
     for (const roundDoc of v3RoundsSnap.docs) {
       const v3Round = roundDoc.data() as V3Round;
       const v4Round = parseV3Round(roundDoc.id, v3Round);
+      if (!v4Round) continue;
       await db.doc(`${v4QuizPath}/rounds/${v4Round.roundNumber}`).set(v4Round);
       totalRounds++;
     }

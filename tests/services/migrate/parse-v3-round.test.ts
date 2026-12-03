@@ -31,25 +31,31 @@ const V3_ROUND = {
   history: [],
 };
 
+function parseOrFail(docName: string, v3: Parameters<typeof parseV3Round>[1]) {
+  const result = parseV3Round(docName, v3);
+  expect(result).not.toBeNull();
+  return result!;
+}
+
 describe("parseV3Round", () => {
   it("extracts round number from doc name", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     expect(result.roundNumber).toBe(1);
   });
 
   it("maps teams to their responses by name", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     expect(Object.keys(result.responses)).toEqual(["squam fam", "cool cats"]);
   });
 
   it("extracts total score from the Total Score field", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     expect(result.responses["squam fam"].score).toBe(18);
     expect(result.responses["cool cats"].score).toBe(12);
   });
 
   it("parses correct answers with checkmark", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     const answer = result.responses["squam fam"].answers[0];
 
     expect(answer.answer).toBe("Paris");
@@ -57,7 +63,7 @@ describe("parseV3Round", () => {
   });
 
   it("parses incorrect answers with x", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     const answer = result.responses["squam fam"].answers[1];
 
     expect(answer.answer).toBe("Tony Montana");
@@ -65,7 +71,7 @@ describe("parseV3Round", () => {
   });
 
   it("assigns per-question score based on correct/incorrect", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     const answers = result.responses["squam fam"].answers;
 
     expect(answers[0].score).toBeGreaterThan(0);
@@ -73,23 +79,23 @@ describe("parseV3Round", () => {
   });
 
   it("sets publishedAt when published is true", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     expect(result.publishedAt).toBe("migrated");
   });
 
   it("sets publishedAt to null when published is false", () => {
     const unpublished = { ...V3_ROUND, published: false };
-    const result = parseV3Round("Round 1", unpublished);
+    const result = parseOrFail("Round 1", unpublished);
     expect(result.publishedAt).toBeNull();
   });
 
   it("sets formId to empty string", () => {
-    const result = parseV3Round("Round 1", V3_ROUND);
+    const result = parseOrFail("Round 1", V3_ROUND);
     expect(result.formId).toBe("");
   });
 
   it("handles multi-digit round numbers", () => {
-    const result = parseV3Round("Round 12", V3_ROUND);
+    const result = parseOrFail("Round 12", V3_ROUND);
     expect(result.roundNumber).toBe(12);
   });
 
@@ -111,13 +117,13 @@ describe("parseV3Round", () => {
       },
     };
 
-    const result = parseV3Round("Round 1", round);
+    const result = parseOrFail("Round 1", round);
     expect(result.responses["test team"].answers[0].answer).toBe("Keanu Reeves: The Matrix");
   });
 
-  it("returns roundNumber 0 when doc name has no round number", () => {
+  it("returns null when doc name has no round number", () => {
     const result = parseV3Round("SomethingElse", V3_ROUND);
-    expect(result.roundNumber).toBe(0);
+    expect(result).toBeNull();
   });
 
   it("defaults totalScore and maxScore to 0 when no Total Score field exists", () => {
@@ -138,7 +144,7 @@ describe("parseV3Round", () => {
       },
     };
 
-    const result = parseV3Round("Round 1", noTotal);
+    const result = parseOrFail("Round 1", noTotal);
     expect(result.responses["test team"].score).toBe(0);
     expect(result.responses["test team"].answers[0].score).toBe(1);
     expect(result.responses["test team"].answers[1].score).toBe(0);
@@ -159,14 +165,14 @@ describe("parseV3Round", () => {
       },
     };
 
-    const result = parseV3Round("Round 1", noQuestions);
+    const result = parseOrFail("Round 1", noQuestions);
     expect(result.responses["test team"].score).toBe(0);
     expect(result.responses["test team"].answers).toEqual([]);
   });
 
   it("handles missing current field gracefully", () => {
     const v3 = { published: true, current: undefined };
-    const result = parseV3Round("Round 1", v3);
+    const result = parseOrFail("Round 1", v3);
 
     expect(result.responses).toEqual({});
     expect(result.roundNumber).toBe(1);
@@ -174,7 +180,7 @@ describe("parseV3Round", () => {
 
   it("handles missing teams/embeds arrays in current", () => {
     const v3 = { published: false, current: {} };
-    const result = parseV3Round("Round 1", v3);
+    const result = parseOrFail("Round 1", v3);
 
     expect(result.responses).toEqual({});
     expect(result.publishedAt).toBeNull();
@@ -188,7 +194,7 @@ describe("parseV3Round", () => {
         embeds: [{ author: { name: "Round 1" }, color: 0 }],
       },
     };
-    const result = parseV3Round("Round 1", v3);
+    const result = parseOrFail("Round 1", v3);
 
     expect(result.responses["test team"].score).toBe(0);
     expect(result.responses["test team"].answers).toEqual([]);
@@ -199,7 +205,7 @@ describe("parseV3Round", () => {
       ...V3_ROUND,
       history: [{ teams: ["old"], embeds: [{}] }],
     };
-    const result = parseV3Round("Round 1", withHistory);
+    const result = parseOrFail("Round 1", withHistory);
     expect(result.history).toEqual([]);
   });
 });
