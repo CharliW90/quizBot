@@ -38,7 +38,7 @@ export async function getFormIds(db: Firestore, guildId: string): Promise<Result
     return ok({});
   }
   const data = snapshot.data() as FormIds;
-  logger.info({ ...tags, guildId, formIdCount: Object.keys(data).length, rounds: Object.keys(data) }, "Fetched form IDs");
+  logger.info({ ...tags, guildId, formIds: data, formIdCount: Object.keys(data).length }, "Fetched form IDs");
   return ok(data);
 }
 
@@ -84,7 +84,7 @@ export async function getAdminChannel(db: Firestore, guildId: string): Promise<R
   const data = snapshot.data() as Record<string, unknown>;
   const channelId = data.adminChannelId;
   const result = typeof channelId === "string" ? channelId : null;
-  logger.info({ ...tags, guildId, found: result !== null }, "Fetched admin channel");
+  logger.info({ ...tags, guildId, channelId: result, dataKeys: Object.keys(data) }, "Fetched admin channel");
   return ok(result);
 }
 

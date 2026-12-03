@@ -24,7 +24,7 @@ export async function checkQuizNotEnded(
 
   const data = snapshot.data() as Omit<Quiz, "date">;
   if (data.status === "ended") {
-    logger.warn({ ...tags, guildId, quizDate, status: data.status }, "Quiz guard rejected: quiz has ended");
+    logger.warn({ ...tags, guildId, quizDate, data }, "Quiz guard rejected: quiz has ended");
     return err(`Quiz for ${quizDate} has ended - no further updates allowed`);
   }
 

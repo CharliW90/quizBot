@@ -8,7 +8,10 @@ const tags = { integration: "forms" };
 export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> {
   const accepting = form.publishSettings?.publishState?.isAcceptingResponses;
   if (accepting !== false) {
-    logger.warn({ ...tags, formId: form.formId, isAcceptingResponses: accepting }, "Form is still accepting responses");
+    logger.warn(
+      { ...tags, formId: form.formId, isAcceptingResponses: accepting, publishSettings: form.publishSettings, formKeys: Object.keys(form) },
+      "Form is still accepting responses",
+    );
     return err("Form is still accepting responses - close it before fetching");
   }
 
@@ -21,7 +24,10 @@ export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> 
 
   const firstQuestion = items[0]?.questionItem?.question;
   if (!firstQuestion?.questionId) {
-    logger.warn({ ...tags, formId: form.formId, firstItemTitle: items[0]?.title, hasQuestionItem: !!items[0]?.questionItem }, "Form validation failed: first item is not a question");
+    logger.warn(
+      { ...tags, formId: form.formId, firstItemKeys: Object.keys(items[0]), questionItem: items[0].questionItem },
+      "Form validation failed: first item is not a question",
+    );
     return err("Cannot identify team name: first item is not a question");
   }
 
@@ -39,7 +45,7 @@ export function validateFormStructure(form: forms_v1.Schema$Form): Result<true> 
   }
 
   if (scoredCount === 0) {
-    logger.warn({ ...tags, formId: form.formId, totalItems: items.length, scoredCount: 0 }, "Form validation failed: no scored questions");
+    logger.warn({ ...tags, formId: form.formId, totalItems: items.length, scoredCount: 0, items }, "Form validation failed: no scored questions");
     return err("Form has no scored questions");
   }
 

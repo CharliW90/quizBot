@@ -58,6 +58,13 @@ export function parseFormResponses(
     const teamNameAnswer = answers[teamNameQuestionId];
     const teamName = teamNameAnswer?.textAnswers?.answers?.[0]?.value?.trim() ?? "Unknown";
 
+    if (teamName === "Unknown") {
+      logger.warn(
+        { ...tags, formId: form.formId, teamNameQuestionId, teamNameAnswer, answerKeys: Object.keys(answers) },
+        "Could not extract team name from response",
+      );
+    }
+
     const teamAnswers: TeamAnswer[] = [];
     let totalScore = 0;
 
@@ -69,7 +76,7 @@ export function parseFormResponses(
       const correct = (grade as { correct?: boolean }).correct ?? false;
 
       if (grade && !("score" in grade) && !("correct" in grade)) {
-        logger.warn({ ...tags, formId: form.formId, teamName, questionId: question.questionId, gradeKeys: Object.keys(grade) }, "Unknown grade format");
+        logger.warn({ ...tags, formId: form.formId, teamName, questionId: question.questionId, grade, answerKeys: Object.keys(answer ?? {}) }, "Unknown grade format");
       }
 
       teamAnswers.push({ answer: text, score, correct });

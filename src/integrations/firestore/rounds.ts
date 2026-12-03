@@ -93,7 +93,10 @@ export async function getRound(
   }
 
   const data = snapshot.data() as Omit<RoundData, "roundNumber">;
-  logger.info({ ...tags, guildId, quizDate, roundNumber, formId: data.formId, teamCount: Object.keys(data.responses).length, publishedAt: data.publishedAt }, "Fetched round");
+  logger.info(
+    { ...tags, guildId, quizDate, roundNumber, formId: data.formId, teamNames: Object.keys(data.responses), teamCount: Object.keys(data.responses).length, publishedAt: data.publishedAt, fetchedAt: data.fetchedAt, historyCount: data.history?.length ?? 0, dataKeys: Object.keys(data) },
+    "Fetched round",
+  );
   return ok({ ...data, roundNumber });
 }
 
