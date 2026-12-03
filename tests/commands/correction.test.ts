@@ -127,7 +127,7 @@ describe("/correction", () => {
             roleId: "",
             textChannelId: "",
             voiceChannelId: "",
-            color: "",
+            color: 0,
           },
           {
             name: "Piston Broke",
@@ -136,7 +136,7 @@ describe("/correction", () => {
             roleId: "",
             textChannelId: "",
             voiceChannelId: "",
-            color: "",
+            color: 0,
           },
         ],
       });
@@ -168,7 +168,7 @@ describe("/correction", () => {
             roleId: "",
             textChannelId: "",
             voiceChannelId: "",
-            color: "",
+            color: 0,
           },
           {
             name: "Piston Broke",
@@ -177,7 +177,7 @@ describe("/correction", () => {
             roleId: "",
             textChannelId: "",
             voiceChannelId: "",
-            color: "",
+            color: 0,
           },
         ],
       });

@@ -44,7 +44,7 @@ const TEAM_DATA = {
   roleId: "role-1",
   textChannelId: "text-1",
   voiceChannelId: "voice-1",
-  color: "#ff0000",
+  color: 0xff0000,
 };
 
 const TEAM_ROLE = { id: "role-1", name: "Team: The Foxes" };

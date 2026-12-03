@@ -44,7 +44,7 @@ function buildTeamEmbed(
   teamName: string,
   roundNumber: number,
   response: TeamResponse,
-  color: string,
+  color: number,
 ): EmbedBuilder {
   const lines = response.answers.map((a, i) => {
     const icon = a.correct ? "✅" : "❌";
@@ -61,7 +61,7 @@ function buildTeamEmbed(
     .addFields({ name: "Total Score", value: String(response.score), inline: true })
     .setThumbnail(medalUrl)
     .setImage(EMBED_IMAGES.banner)
-    .setColor(parseInt(color.replace("#", ""), 16) || 0x7289da);
+    .setColor(color || 0x7289da);
 }
 
 export async function sendRound(input: SendRoundInput): Promise<Result<SendRoundResult>> {

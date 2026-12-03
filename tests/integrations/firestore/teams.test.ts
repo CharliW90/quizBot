@@ -60,7 +60,7 @@ describe("teams", () => {
         roleId: "role-789",
         textChannelId: "channel-111",
         voiceChannelId: "channel-222",
-        color: "#ff5733",
+        color: 0xff5733,
       };
 
       const result = await createTeam(db as any, "guild-1", "2026-06-06", team);
@@ -72,7 +72,7 @@ describe("teams", () => {
         roleId: "role-789",
         textChannelId: "channel-111",
         voiceChannelId: "channel-222",
-        color: "#ff5733",
+        color: 0xff5733,
       });
     });
 
@@ -86,7 +86,7 @@ describe("teams", () => {
         roleId: "r1",
         textChannelId: "t1",
         voiceChannelId: "v1",
-        color: "#000",
+        color: 0x000,
       };
 
       const result = await createTeam(db as any, "guild-1", "2026-06-06", team);
@@ -107,7 +107,7 @@ describe("teams", () => {
         roleId: "role-789",
         textChannelId: "channel-111",
         voiceChannelId: "channel-222",
-        color: "#ff5733",
+        color: 0xff5733,
         registeredAt: "2026-06-06T19:00:00Z",
       };
 
@@ -139,7 +139,7 @@ describe("teams", () => {
         roleId: "r1",
         textChannelId: "t1",
         voiceChannelId: "v1",
-        color: "#aaa",
+        color: 0xaaa,
       };
       db._store["guilds/guild-1/quizzes/2026-06-06/teams/Beta"] = {
         name: "Beta",
@@ -148,7 +148,7 @@ describe("teams", () => {
         roleId: "r2",
         textChannelId: "t2",
         voiceChannelId: "v2",
-        color: "#bbb",
+        color: 0xbbb,
       };
 
       const result = await listTeams(db as any, "guild-1", "2026-06-06");
@@ -180,7 +180,7 @@ describe("teams", () => {
         roleId: "r1",
         textChannelId: "t1",
         voiceChannelId: "v1",
-        color: "#000",
+        color: 0x000,
       };
 
       const result = await deleteTeam(db as any, "guild-1", "2026-06-06", "Doomed");
@@ -219,18 +219,18 @@ describe("teams", () => {
         roleId: "r1",
         textChannelId: "t1",
         voiceChannelId: "v1",
-        color: "#f00",
+        color: 0xf00,
       };
 
       const result = await updateTeam(db as any, "guild-1", "2026-06-06", "Foxes", {
         captain: "user-2",
-        color: "#0f0",
+        color: 0x0f0,
       });
 
       expect(result.ok).toBe(true);
       const stored = db._store["guilds/guild-1/quizzes/2026-06-06/teams/Foxes"];
       expect(stored.captain).toBe("user-2");
-      expect(stored.color).toBe("#0f0");
+      expect(stored.color).toBe(0x0f0);
       expect(stored.members).toEqual(["user-1", "user-2"]);
     });
 

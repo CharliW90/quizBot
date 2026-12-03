@@ -10,6 +10,11 @@ vi.mock("../../src/integrations/firestore/teams.js", () => ({
   createTeam: vi.fn().mockResolvedValue({ ok: true, data: {} }),
 }));
 
+vi.mock("../../src/integrations/firestore/quiz.js", () => ({
+  getQuiz: vi.fn().mockResolvedValue({ ok: false, error: "not found" }),
+  createQuiz: vi.fn().mockResolvedValue({ ok: true, data: {} }),
+}));
+
 vi.mock("../../src/integrations/firestore/members.js", () => ({
   setTeamMembers: vi.fn().mockResolvedValue({ ok: true, data: undefined }),
 }));
@@ -200,6 +205,34 @@ describe("registerTeam", () => {
     }
   });
 
+  it("creates quiz entry if it does not exist", async () => {
+    const { input, ctx } = setup();
+    const { getQuiz: mockGetQuiz } =
+      await import("../../src/integrations/firestore/quiz.js");
+    const { createQuiz: mockCreateQuiz } =
+      await import("../../src/integrations/firestore/quiz.js");
+
+    (mockGetQuiz as any).mockResolvedValueOnce({ ok: false, error: "not found" });
+
+    await registerTeam(input, ctx);
+
+    expect(mockCreateQuiz).toHaveBeenCalledWith({}, "guild-123", "2026-08-07");
+  });
+
+  it("skips quiz creation when quiz already exists", async () => {
+    const { input, ctx } = setup();
+    const { getQuiz: mockGetQuiz } =
+      await import("../../src/integrations/firestore/quiz.js");
+    const { createQuiz: mockCreateQuiz } =
+      await import("../../src/integrations/firestore/quiz.js");
+
+    (mockGetQuiz as any).mockResolvedValueOnce({ ok: true, data: { status: "active" } });
+
+    await registerTeam(input, ctx);
+
+    expect(mockCreateQuiz).not.toHaveBeenCalled();
+  });
+
   it("calls Firestore createTeam with correct data", async () => {
     const { input, ctx } = setup();
     const { createTeam: mockCreateTeam } =
@@ -214,7 +247,7 @@ describe("registerTeam", () => {
       roleId: "new-role-id",
       textChannelId: "text-ch-id",
       voiceChannelId: "voice-ch-id",
-      color: String(0x3498db),
+      color: 0x3498db,
     });
   });
 

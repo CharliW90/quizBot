@@ -11,6 +11,7 @@ import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { ok, err, type Result } from "../utils/result.js";
 import { textifyTeamName } from "../utils/textify.js";
 import { createTeam } from "../integrations/firestore/teams.js";
+import { getQuiz, createQuiz } from "../integrations/firestore/quiz.js";
 import { setTeamMembers } from "../integrations/firestore/members.js";
 import { setAlias } from "../integrations/firestore/aliases.js";
 import { addTeamMember } from "../integrations/firestore/users.js";
@@ -114,7 +115,13 @@ export async function registerTeam(
     history.push({ type: "channel", resource: voiceChannel as VoiceChannel });
     logger.info({ ...tags, teamName: input.teamName, channelName: input.teamName }, "Created voice channel");
 
-    // 7. Firestore: create team record
+    // 7. Firestore: create quiz entry if this is the first team
+    const quizCheck = await getQuiz(ctx.db, ctx.guild.id, ctx.quizDate);
+    if (!quizCheck.ok) {
+      await createQuiz(ctx.db, ctx.guild.id, ctx.quizDate);
+    }
+
+    // 8. Firestore: create team record
     const teamResult = await createTeam(ctx.db, ctx.guild.id, ctx.quizDate, {
       name: input.teamName,
       captain: input.captain.id,
@@ -122,7 +129,7 @@ export async function registerTeam(
       roleId: role.id,
       textChannelId: textChannel.id,
       voiceChannelId: voiceChannel.id,
-      color: String(input.color),
+      color: input.color,
     });
     if (!teamResult.ok) {
       await undo(history);

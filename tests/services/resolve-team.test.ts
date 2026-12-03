@@ -10,7 +10,7 @@ function makeTeam(overrides: Partial<Team> = {}): Team {
     roleId: "role-123",
     textChannelId: "text-456",
     voiceChannelId: "voice-789",
-    color: "#ff0000",
+    color: 0xff0000,
     ...overrides,
   };
 }

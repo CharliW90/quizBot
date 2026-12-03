@@ -51,7 +51,7 @@ export function parseV3Team(v3: V3Team): Team {
     roleId: v3.roles?.teamRole?.id ?? "unknown",
     textChannelId: v3.channels?.textChannel?.id ?? "unknown",
     voiceChannelId: v3.channels?.voiceChannel?.id ?? "unknown",
-    color: v3.settledColour != null ? v3.settledColour.toString(16) : "7289da",
+    color: v3.settledColour ?? 0x7289da,
     registeredAt,
   };
 }
