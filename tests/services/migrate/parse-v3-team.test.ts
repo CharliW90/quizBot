@@ -77,10 +77,10 @@ describe("parseV3Team", () => {
     expect(result.roleId).toBe("1545466793877971106");
   });
 
-  it("converts settledColour int to hex string", () => {
+  it("passes settledColour through as a number", () => {
     const result = parseV3Team(V3_TEAM);
 
-    expect(result.color).toBe("e67e22");
+    expect(result.color).toBe(0xe67e22);
   });
 
   it("preserves team name", () => {
@@ -146,7 +146,7 @@ describe("parseV3Team", () => {
     const v3 = { ...V3_TEAM, settledColour: undefined };
     const result = parseV3Team(v3);
 
-    expect(result.color).toBe("7289da");
+    expect(result.color).toBe(0x7289da);
   });
 
   it("uses 'unknown' when teamName is missing", () => {

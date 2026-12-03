@@ -41,7 +41,7 @@ const teams: Team[] = [
     roleId: "role-1",
     textChannelId: "channel-1",
     voiceChannelId: "voice-1",
-    color: "#ff0000",
+    color: 0xff0000,
   },
   {
     name: "Quiz Masters",
@@ -50,7 +50,7 @@ const teams: Team[] = [
     roleId: "role-2",
     textChannelId: "channel-2",
     voiceChannelId: "voice-2",
-    color: "#00ff00",
+    color: 0x00ff00,
   },
 ];
 
@@ -352,7 +352,7 @@ describe("sendRound", () => {
 
   it("falls back to default color when team color is invalid", async () => {
     const badColorTeam: Team[] = [
-      { ...teams[0], color: "not-a-color" },
+      { ...teams[0], color: 0 },
     ];
 
     mockGetRound.mockResolvedValue({

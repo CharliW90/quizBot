@@ -21,7 +21,7 @@ function makeTeam(name: string) {
     roleId: "role-1",
     textChannelId: "text-1",
     voiceChannelId: "voice-1",
-    color: "#ff0000",
+    color: 0xff0000,
   };
 }
 
@@ -60,7 +60,7 @@ describe("teams CRUD (emulator)", () => {
 
     const update = await updateTeam(db, GUILD, DATE, "Alpha", {
       captain: "user-2",
-      color: "#00ff00",
+      color: 0x00ff00,
     });
     expect(update.ok).toBe(true);
 
@@ -68,7 +68,7 @@ describe("teams CRUD (emulator)", () => {
     expect(get.ok).toBe(true);
     if (!get.ok) return;
     expect(get.data.captain).toBe("user-2");
-    expect(get.data.color).toBe("#00ff00");
+    expect(get.data.color).toBe(0x00ff00);
     expect(get.data.members).toEqual(["user-1", "user-2"]);
   });
 
@@ -98,7 +98,7 @@ describe("teams CRUD (emulator)", () => {
     await createQuiz(db, GUILD, DATE);
     await endQuiz(db, GUILD, DATE);
 
-    const update = await updateTeam(db, GUILD, DATE, "Alpha", { color: "#000" });
+    const update = await updateTeam(db, GUILD, DATE, "Alpha", { color: 0x000 });
     expect(update.ok).toBe(false);
 
     const del = await deleteTeam(db, GUILD, DATE, "Alpha");
@@ -112,7 +112,7 @@ describe("teams CRUD (emulator)", () => {
     const del = await deleteTeam(db, GUILD, DATE, "Nobody");
     expect(del.ok).toBe(false);
 
-    const update = await updateTeam(db, GUILD, DATE, "Nobody", { color: "#000" });
+    const update = await updateTeam(db, GUILD, DATE, "Nobody", { color: 0x000 });
     expect(update.ok).toBe(false);
   });
 });

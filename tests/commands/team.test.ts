@@ -127,7 +127,7 @@ function mockInteraction(
           roleId: TEAM_ROLE.id,
           textChannelId: "c1",
           voiceChannelId: "v1",
-          color: "",
+          color: 0,
         },
       });
       roleCacheGet.mockImplementation((id: string) => {

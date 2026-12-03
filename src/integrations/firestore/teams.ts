@@ -12,7 +12,7 @@ export interface Team {
   roleId: string;
   textChannelId: string;
   voiceChannelId: string;
-  color: string;
+  color: number;
   registeredAt?: string;
 }
 

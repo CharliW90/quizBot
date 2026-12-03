@@ -2,8 +2,9 @@ import type { Firestore } from "firebase-admin/firestore";
 import { ok, err, type Result } from "../utils/result.js";
 import { listRounds } from "../integrations/firestore/rounds.js";
 import { getAliases } from "../integrations/firestore/aliases.js";
-import { addScoreboard } from "../integrations/firestore/scoreboard.js";
+import { addScoreboard, getScoreboard } from "../integrations/firestore/scoreboard.js";
 import { getQuiz } from "../integrations/firestore/quiz.js";
+import { getQuizDate } from "../utils/quiz-date.js";
 import type { ScoreboardEntry } from "../integrations/firestore/scoreboard.js";
 import { logger } from "../utils/logger.js";
 
@@ -25,6 +26,13 @@ export async function generateScoreboard(
   input: GenerateScoreboardInput,
 ): Promise<Result<ScoreboardResult>> {
   const { db, guildId, quizDate } = input;
+
+  const quizResult = await getQuiz(db, guildId, quizDate);
+  if (!quizResult.ok) return quizResult;
+
+  if (quizDate !== getQuizDate()) {
+    return getHistoricScoreboard(db, guildId, quizDate);
+  }
 
   const roundsResult = await listRounds(db, guildId, quizDate);
   if (!roundsResult.ok) return roundsResult;
@@ -72,13 +80,31 @@ export async function generateScoreboard(
   logger.info({ ...tags, teamCount: allTeams.size, roundCount: rounds.length }, "Generated scoreboard");
 
   let savedToFirestore = false;
-  const quizResult = await getQuiz(db, guildId, quizDate);
-  if (quizResult.ok && quizResult.data.status !== "ended") {
+  if (quizResult.data.status !== "ended") {
     await addScoreboard(db, guildId, quizDate, scoreboard);
     savedToFirestore = true;
   } else {
-    logger.info({ ...tags, quizDate }, "Quiz is ended or not found - skipping Firestore save");
+    logger.info({ ...tags, quizDate }, "Quiz is ended - skipping Firestore save");
   }
 
   return ok({ scoreboard, roundNumbers, savedToFirestore });
+}
+
+async function getHistoricScoreboard(
+  db: Firestore,
+  guildId: string,
+  quizDate: string,
+): Promise<Result<ScoreboardResult>> {
+  const result = await getScoreboard(db, guildId, quizDate);
+  if (!result.ok) return result;
+
+  if (!result.data) {
+    return err(`No scoreboard saved for ${quizDate}`);
+  }
+
+  const scoreboard = result.data;
+  const firstEntry = Object.values(scoreboard)[0];
+  const roundNumbers = firstEntry ? firstEntry.rounds.map((_, i) => i + 1) : [];
+
+  return ok({ scoreboard, roundNumbers, savedToFirestore: false });
 }

@@ -25,7 +25,7 @@ const TEAM: Team = {
   roleId: "team-role-id",
   textChannelId: "text-ch-id",
   voiceChannelId: "voice-ch-id",
-  color: "#ff0000",
+  color: 0xff0000,
 };
 
 function mockGuild() {
