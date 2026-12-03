@@ -90,15 +90,15 @@ describe("createFormsClient", () => {
     expect(client.isFormClosed(form as any)).toBe(false);
   });
 
-  it("isFormClosed returns false when publishSettings is absent", async () => {
+  it("isFormClosed returns true when publishSettings is absent", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
     const form = { formId: "abc" };
-    expect(client.isFormClosed(form as any)).toBe(false);
+    expect(client.isFormClosed(form as any)).toBe(true);
   });
 
-  it("isFormClosed returns false when publishState is absent", async () => {
+  it("isFormClosed returns true when publishState is absent", async () => {
     const { createFormsClient } = await import("../../../src/integrations/forms/client.js");
     const client = createFormsClient();
 
@@ -106,7 +106,7 @@ describe("createFormsClient", () => {
       formId: "abc",
       publishSettings: {},
     };
-    expect(client.isFormClosed(form as any)).toBe(false);
+    expect(client.isFormClosed(form as any)).toBe(true);
   });
 
   it("listResponses returns responses when isFormClosed is true", async () => {

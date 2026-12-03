@@ -78,7 +78,7 @@ describe("validateFormStructure", () => {
     if (!result.ok) expect(result.error).toContain("still accepting responses");
   });
 
-  it("returns error when settings are absent", () => {
+  it("passes validation when settings are absent (form treated as closed)", () => {
     const form: forms_v1.Schema$Form = {
       formId: "f1",
       info: { title: "Round 1" },
@@ -90,8 +90,7 @@ describe("validateFormStructure", () => {
 
     const result = validateFormStructure(form);
 
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.error).toContain("still accepting responses");
+    expect(result.ok).toBe(true);
   });
 
   it("returns ok when feedback question is present", () => {
