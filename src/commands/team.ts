@@ -11,6 +11,7 @@ import {
 } from "discord.js";
 import type { Command } from "../bot/types.js";
 import { getDb } from "../integrations/firestore/client.js";
+import { checkMembersRegistered } from "../integrations/firestore/members.js";
 import { getTeam } from "../integrations/firestore/teams.js";
 import { addMembers, removeMembers, promoteToCaptain } from "../services/team-members.js";
 import { EMBED_AUTHOR, errorEmbed, successEmbed } from "../utils/embeds.js";
@@ -162,14 +163,51 @@ const command: Command = {
       return;
     }
 
+    const subcommand = interaction.options.getSubcommand();
+
+    // Validate membership state before modifying the team
+    if (subcommand === "add-member" || subcommand === "remove-member") {
+      const memberIds = members.map((m) => m.id);
+      const registeredResult = await checkMembersRegistered(db, guild.id, quizDate, memberIds);
+      const registered = registeredResult.ok ? registeredResult.data : [];
+
+      if (subcommand === "add-member") {
+        if (registered.length > 0) {
+          const lines = registered.map(
+            (c) => `<@${c.userId}> is already on team "${c.teamName}"`,
+          );
+          await interaction.editReply({
+            embeds: [errorEmbed("Already Registered", lines.join("\n"))],
+          });
+          return;
+        }
+      } else {
+        const targetTeam = teamName.toLowerCase();
+        const invalid = memberIds.filter((id) => {
+          const entry = registered.find((r) => r.userId === id);
+          return !entry || entry.teamName !== targetTeam;
+        });
+        if (invalid.length > 0) {
+          const lines = invalid.map((id) => {
+            const entry = registered.find((r) => r.userId === id);
+            return entry
+              ? `<@${id}> is on team "${entry.teamName}", not "${teamName}"`
+              : `<@${id}> is not on any team`;
+          });
+          await interaction.editReply({
+            embeds: [errorEmbed("Not On Team", lines.join("\n"))],
+          });
+          return;
+        }
+      }
+    }
+
     // Find current team composition
     await guild.members.fetch();
     const roleMembers = guild.members.cache.filter((m) => m.roles.cache.has(teamRole.id));
     const teamCaptain = captainRole
       ? roleMembers.find((m) => m.roles.cache.has(captainRole.id))
       : undefined;
-
-    const subcommand = interaction.options.getSubcommand();
 
     logger.info(
       { ...tags, subcommand, teamName, members: members.map((m) => m.user.tag) },
