@@ -10,6 +10,7 @@ import type {
 import { ChannelType, PermissionFlagsBits } from "discord.js";
 import { ok, err, type Result } from "../utils/result.js";
 import { textifyTeamName } from "../utils/textify.js";
+import { sanitizeForFirestore } from "../utils/sanitize.js";
 import { createTeam } from "../integrations/firestore/teams.js";
 import { getQuiz, createQuiz } from "../integrations/firestore/quiz.js";
 import { setTeamMembers } from "../integrations/firestore/members.js";
@@ -148,7 +149,19 @@ export async function registerTeam(
       );
     }
 
-    // 9. Firestore: set members map
+    // 9. Firestore: set alias if sanitized-for-firestore name differs
+    const sanitizedName = sanitizeForFirestore(input.teamName);
+    if (sanitizedName !== input.teamName.toLowerCase()) {
+      await setAlias(
+        ctx.db,
+        ctx.guild.id,
+        ctx.quizDate,
+        sanitizedName,
+        input.teamName.toLowerCase(),
+      );
+    }
+
+    // 10. Firestore: set members map
     await setTeamMembers(
       ctx.db,
       ctx.guild.id,
@@ -157,7 +170,7 @@ export async function registerTeam(
       allMemberIds,
     );
 
-    // 10. Firestore: add each member to user tracking
+    // 11. Firestore: add each member to user tracking
     const userWrites = allMembers.map((m) =>
       addTeamMember(
         ctx.db,
