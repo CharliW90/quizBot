@@ -78,6 +78,7 @@ const command: Command = {
     });
 
     if (!result.ok) {
+      logger.warn({ ...tags, error: result.error, roundNumber }, "Failed to fetch round");
       await interaction.editReply({ embeds: [errorEmbed("Fetch Error", result.error)] });
       return;
     }

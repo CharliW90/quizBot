@@ -24,6 +24,7 @@ export async function checkQuizNotEnded(
 
   const data = snapshot.data() as Omit<Quiz, "date">;
   if (data.status === "ended") {
+    logger.warn({ ...tags, guildId, quizDate, data }, "Quiz guard rejected: quiz has ended");
     return err(`Quiz for ${quizDate} has ended - no further updates allowed`);
   }
 
@@ -39,6 +40,7 @@ export async function createQuiz(
   const snapshot = await docRef.get();
 
   if (snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate }, "createQuiz failed: quiz already exists");
     return err(`Quiz for ${quizDate} already exists`);
   }
 
@@ -61,10 +63,12 @@ export async function getQuiz(
   const snapshot = await db.collection(`guilds/${guildId}/quizzes`).doc(quizDate).get();
 
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate }, "getQuiz: quiz not found");
     return err(`Quiz for ${quizDate} not found`);
   }
 
   const data = snapshot.data() as Omit<Quiz, "date">;
+  logger.info({ ...tags, guildId, quizDate, status: data.status }, "Fetched quiz");
   return ok({ ...data, date: quizDate });
 }
 
@@ -76,6 +80,7 @@ export async function listQuizzes(db: Firestore, guildId: string): Promise<Resul
     date: doc.id,
   }));
 
+  logger.info({ ...tags, guildId, quizCount: quizzes.length }, "Listed quizzes");
   return ok(quizzes);
 }
 
@@ -88,11 +93,13 @@ export async function endQuiz(
   const snapshot = await docRef.get();
 
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate }, "endQuiz failed: quiz not found");
     return err(`Quiz for ${quizDate} not found`);
   }
 
   const data = snapshot.data() as Quiz;
   if (data.status === "ended") {
+    logger.warn({ ...tags, guildId, quizDate }, "endQuiz failed: quiz already ended");
     return err(`Quiz for ${quizDate} is already ended`);
   }
 

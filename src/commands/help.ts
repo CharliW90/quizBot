@@ -7,6 +7,9 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import type { Command } from "../bot/types.js";
+import { logger } from "../utils/logger.js";
+
+const tags = { command: "help" };
 
 interface CommandEntry {
   name: string;
@@ -171,6 +174,8 @@ const command: Command = {
     const member = interaction.member as GuildMember;
     const isAdmin = member.permissions.has(PermissionFlagsBits.ManageChannels);
     const target = interaction.options.getString("command");
+
+    logger.info({ ...tags, target: target ?? "index", guild: interaction.guildId }, `Help requested${target ? ` for "${target}"` : ""}`);
 
     if (target) {
       const entry = commands.find((c) => c.name === target);

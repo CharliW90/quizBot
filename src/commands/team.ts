@@ -275,6 +275,7 @@ const command: Command = {
       }
 
       if (!result.ok) {
+        logger.warn({ ...tags, error: result.error, subcommand, teamName }, "Failed to update team");
         await interaction.editReply({ embeds: [errorEmbed("Update Failed", result.error)] });
         return;
       }

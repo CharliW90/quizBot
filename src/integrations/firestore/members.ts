@@ -17,7 +17,10 @@ export async function setTeamMembers(
   memberIds: string[],
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, teamName, error: guard.error }, "setTeamMembers blocked by quiz guard");
+    return guard;
+  }
 
   const docRef = db.doc(membersDocPath(guildId, quizDate));
   const snapshot = await docRef.get();
@@ -47,10 +50,13 @@ export async function getTeamMembers(
   const snapshot = await docRef.get();
 
   if (!snapshot.exists) {
+    logger.info({ ...tags, guildId, quizDate, memberCount: 0 }, "No members doc found");
     return ok({});
   }
 
-  return ok(snapshot.data() as Record<string, string>);
+  const data = snapshot.data() as Record<string, string>;
+  logger.info({ ...tags, guildId, quizDate, memberCount: Object.keys(data).length }, "Fetched team members");
+  return ok(data);
 }
 
 export async function checkMembersRegistered(
@@ -63,6 +69,7 @@ export async function checkMembersRegistered(
   const snapshot = await docRef.get();
 
   if (!snapshot.exists) {
+    logger.info({ ...tags, guildId, quizDate, checkedCount: memberIds.length, conflictCount: 0 }, "No members doc, no conflicts");
     return ok([]);
   }
 
@@ -71,6 +78,11 @@ export async function checkMembersRegistered(
     .filter((id) => id in data)
     .map((id) => ({ userId: id, teamName: data[id] }));
 
+  if (conflicts.length > 0) {
+    logger.warn({ ...tags, guildId, quizDate, checkedCount: memberIds.length, conflictCount: conflicts.length, conflicts }, "Member registration conflicts found");
+  } else {
+    logger.info({ ...tags, guildId, quizDate, checkedCount: memberIds.length, conflictCount: 0 }, "No member registration conflicts");
+  }
   return ok(conflicts);
 }
 
@@ -97,7 +109,10 @@ export async function deleteTeamMembers(
   memberIds: string[],
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, error: guard.error }, "deleteTeamMembers blocked by quiz guard");
+    return guard;
+  }
 
   const docRef = db.doc(membersDocPath(guildId, quizDate));
   const snapshot = await docRef.get();

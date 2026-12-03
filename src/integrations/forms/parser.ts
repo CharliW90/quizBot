@@ -1,4 +1,7 @@
 import type { forms_v1 } from "googleapis";
+import { logger } from "../../utils/logger.js";
+
+const tags = { integration: "forms" };
 
 export interface RoundDetails {
   number: number;
@@ -34,8 +37,12 @@ export function parseFormResponses(
 ): ParsedRound {
   const items = form.items ?? [];
 
+  logger.info({ ...tags, formId: form.formId, roundNumber, itemCount: items.length, responseCount: responses.length }, "Parsing form responses");
+
   const teamNameQuestionId = getTeamNameQuestionId(items);
   const scoredQuestions = getScoredQuestions(items);
+
+  logger.info({ ...tags, formId: form.formId, teamNameQuestionId, scoredQuestionCount: scoredQuestions.length }, "Identified form structure");
 
   const roundDetails: RoundDetails = {
     number: roundNumber,
@@ -51,6 +58,13 @@ export function parseFormResponses(
     const teamNameAnswer = answers[teamNameQuestionId];
     const teamName = teamNameAnswer?.textAnswers?.answers?.[0]?.value?.trim() ?? "Unknown";
 
+    if (teamName === "Unknown") {
+      logger.warn(
+        { ...tags, formId: form.formId, teamNameQuestionId, teamNameAnswer, answerKeys: Object.keys(answers) },
+        "Could not extract team name from response",
+      );
+    }
+
     const teamAnswers: TeamAnswer[] = [];
     let totalScore = 0;
 
@@ -61,13 +75,19 @@ export function parseFormResponses(
       const score = (grade as { score?: number }).score ?? 0;
       const correct = (grade as { correct?: boolean }).correct ?? false;
 
+      if (grade && !("score" in grade) && !("correct" in grade)) {
+        logger.warn({ ...tags, formId: form.formId, teamName, questionId: question.questionId, grade, answerKeys: Object.keys(answer ?? {}) }, "Unknown grade format");
+      }
+
       teamAnswers.push({ answer: text, score, correct });
       totalScore += score;
     }
 
+    logger.info({ ...tags, formId: form.formId, teamName, answeredCount: teamAnswers.length, score: totalScore }, "Parsed team response");
     results[teamName] = { answers: teamAnswers, score: totalScore };
   }
 
+  logger.info({ ...tags, formId: form.formId, roundNumber, teamCount: Object.keys(results).length, teamNames: Object.keys(results) }, "Completed parsing form responses");
   return { roundDetails, results };
 }
 

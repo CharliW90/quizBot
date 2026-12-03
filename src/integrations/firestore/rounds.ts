@@ -42,7 +42,10 @@ export async function storeRound(
   input: { roundNumber: number; formId: string; responses: RoundData["responses"] },
 ): Promise<Result<RoundData>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, roundNumber: input.roundNumber, error: guard.error }, "storeRound blocked by quiz guard");
+    return guard;
+  }
 
   const docRef = db.collection(roundsCollection(guildId, quizDate)).doc(String(input.roundNumber));
 
@@ -85,10 +88,15 @@ export async function getRound(
     .get();
 
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate, roundNumber }, "getRound: round not found");
     return err(`Round ${roundNumber} not found`);
   }
 
   const data = snapshot.data() as Omit<RoundData, "roundNumber">;
+  logger.info(
+    { ...tags, guildId, quizDate, roundNumber, formId: data.formId, teamNames: Object.keys(data.responses), teamCount: Object.keys(data.responses).length, publishedAt: data.publishedAt, fetchedAt: data.fetchedAt, historyCount: data.history?.length ?? 0, dataKeys: Object.keys(data) },
+    "Fetched round",
+  );
   return ok({ ...data, roundNumber });
 }
 
@@ -104,6 +112,7 @@ export async function listRounds(
     roundNumber: Number(doc.id),
   }));
 
+  logger.info({ ...tags, guildId, quizDate, roundCount: rounds.length }, "Listed rounds");
   return ok(rounds);
 }
 
@@ -114,12 +123,16 @@ export async function publishRound(
   roundNumber: number,
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, roundNumber, error: guard.error }, "publishRound blocked by quiz guard");
+    return guard;
+  }
 
   const docRef = db.collection(roundsCollection(guildId, quizDate)).doc(String(roundNumber));
 
   const snapshot = await docRef.get();
   if (!snapshot.exists) {
+    logger.warn({ ...tags, guildId, quizDate, roundNumber }, "publishRound failed: round not found");
     return err(`Round ${roundNumber} not found`);
   }
 

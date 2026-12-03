@@ -94,6 +94,7 @@ export async function getUserTeamNames(
   const userSnapshot = await userRef.get();
 
   if (!userSnapshot.exists) {
+    logger.info({ ...tags, userId, guildId, teamCount: 0 }, "getUserTeamNames: user not found");
     return ok([]);
   }
 
@@ -101,9 +102,11 @@ export async function getUserTeamNames(
   const guildSnapshot = await guildRef.get();
 
   if (!guildSnapshot.exists) {
+    logger.info({ ...tags, userId, guildId, teamCount: 0 }, "getUserTeamNames: no guild record");
     return ok([]);
   }
 
   const data = guildSnapshot.data() as UserGuildRecord;
+  logger.info({ ...tags, userId, guildId, teamCount: data.usersTeams.length }, "Fetched user team names");
   return ok(data.usersTeams);
 }

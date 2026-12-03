@@ -81,6 +81,7 @@ async function handleForm(interaction: ChatInputCommandInteraction) {
   const result = await setFormId(db, guild.id, roundNumber, formInput);
 
   if (!result.ok) {
+    logger.warn({ ...tags, error: result.error, roundNumber, formId: formInput }, "Failed to set form ID");
     await interaction.editReply({ embeds: [errorEmbed("Setup Error", result.error)] });
     return;
   }

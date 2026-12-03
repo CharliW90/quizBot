@@ -1,3 +1,7 @@
+import { logger } from "../utils/logger.js";
+
+const tags = { service: "validate-team" };
+
 export interface TeamValidationInput {
   teamName: string;
   textifiedName: string;
@@ -64,6 +68,10 @@ export function validateTeamRegistration(input: TeamValidationInput): Validation
   const botMembers = input.memberIds.filter((id) => input.botUserIds.includes(id));
   if (botMembers.length > 0) {
     errors.push({ type: "bot_members", userIds: botMembers });
+  }
+
+  if (errors.length > 0) {
+    logger.warn({ ...tags, teamName: input.teamName, errorTypes: errors.map((e) => e.type) }, "Team registration validation failed");
   }
 
   return errors;

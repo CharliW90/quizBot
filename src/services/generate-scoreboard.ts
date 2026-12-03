@@ -27,18 +27,28 @@ export async function generateScoreboard(
 ): Promise<Result<ScoreboardResult>> {
   const { db, guildId, quizDate } = input;
 
+  logger.info({ ...tags, guildId, quizDate }, "Generating scoreboard");
+
   const quizResult = await getQuiz(db, guildId, quizDate);
-  if (!quizResult.ok) return quizResult;
+  if (!quizResult.ok) {
+    logger.warn({ ...tags, guildId, quizDate }, "Failed to load quiz");
+    return quizResult;
+  }
 
   if (quizDate !== getQuizDate()) {
+    logger.info({ ...tags, quizDate }, "Quiz date is historic, loading saved scoreboard");
     return getHistoricScoreboard(db, guildId, quizDate);
   }
 
   const roundsResult = await listRounds(db, guildId, quizDate);
-  if (!roundsResult.ok) return roundsResult;
+  if (!roundsResult.ok) {
+    logger.warn({ ...tags, guildId, quizDate }, "Failed to list rounds");
+    return roundsResult;
+  }
 
   const rounds = roundsResult.data.sort((a, b) => a.roundNumber - b.roundNumber);
   if (rounds.length === 0) {
+    logger.warn({ ...tags, guildId, quizDate }, "No rounds fetched yet");
     return err("No rounds fetched yet - use /fetch-responses first");
   }
 
@@ -81,8 +91,13 @@ export async function generateScoreboard(
 
   let savedToFirestore = false;
   if (quizResult.data.status !== "ended") {
-    await addScoreboard(db, guildId, quizDate, scoreboard);
-    savedToFirestore = true;
+    const saveResult = await addScoreboard(db, guildId, quizDate, scoreboard);
+    if (!saveResult.ok) {
+      logger.error({ ...tags, quizDate }, "Failed to save scoreboard to Firestore");
+    } else {
+      logger.info({ ...tags, quizDate }, "Scoreboard saved to Firestore");
+    }
+    savedToFirestore = saveResult.ok;
   } else {
     logger.info({ ...tags, quizDate }, "Quiz is ended - skipping Firestore save");
   }
@@ -96,15 +111,21 @@ async function getHistoricScoreboard(
   quizDate: string,
 ): Promise<Result<ScoreboardResult>> {
   const result = await getScoreboard(db, guildId, quizDate);
-  if (!result.ok) return result;
+  if (!result.ok) {
+    logger.warn({ ...tags, guildId, quizDate }, "Failed to load historic scoreboard");
+    return result;
+  }
 
   if (!result.data) {
+    logger.warn({ ...tags, quizDate }, "No saved scoreboard found for historic date");
     return err(`No scoreboard saved for ${quizDate}`);
   }
 
   const scoreboard = result.data;
   const firstEntry = Object.values(scoreboard)[0];
   const roundNumbers = firstEntry ? firstEntry.rounds.map((_, i) => i + 1) : [];
+
+  logger.info({ ...tags, quizDate, teamCount: Object.keys(scoreboard).length, roundCount: roundNumbers.length }, "Loaded historic scoreboard");
 
   return ok({ scoreboard, roundNumbers, savedToFirestore: false });
 }

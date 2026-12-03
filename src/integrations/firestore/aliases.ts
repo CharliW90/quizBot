@@ -17,7 +17,10 @@ export async function setAlias(
   teamName: string,
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, alias, teamName, error: guard.error }, "setAlias blocked by quiz guard");
+    return guard;
+  }
 
   const docRef = db.doc(aliasesDocPath(guildId, quizDate));
 
@@ -42,10 +45,13 @@ export async function getAliases(
   const snapshot = await docRef.get();
 
   if (!snapshot.exists) {
+    logger.info({ ...tags, guildId, quizDate, aliasCount: 0 }, "No aliases doc found");
     return ok({});
   }
 
-  return ok(snapshot.data() as Record<string, string>);
+  const data = snapshot.data() as Record<string, string>;
+  logger.info({ ...tags, guildId, quizDate, aliasCount: Object.keys(data).length }, "Fetched aliases");
+  return ok(data);
 }
 
 export async function lookupAlias(
@@ -58,11 +64,14 @@ export async function lookupAlias(
   const snapshot = await docRef.get();
 
   if (!snapshot.exists) {
+    logger.info({ ...tags, guildId, quizDate, alias, resolved: null }, "Alias lookup: no aliases doc");
     return ok(null);
   }
 
   const data = snapshot.data() as Record<string, string>;
-  return ok(data[alias] ?? null);
+  const resolved = data[alias] ?? null;
+  logger.info({ ...tags, guildId, quizDate, alias, resolved }, "Alias lookup");
+  return ok(resolved);
 }
 
 export async function deleteAllAliases(
@@ -88,7 +97,10 @@ export async function deleteAliasesForTeam(
   teamName: string,
 ): Promise<Result<string[]>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
-  if (!guard.ok) return guard;
+  if (!guard.ok) {
+    logger.warn({ ...tags, guildId, quizDate, teamName, error: guard.error }, "deleteAliasesForTeam blocked by quiz guard");
+    return guard;
+  }
 
   const docRef = db.doc(aliasesDocPath(guildId, quizDate));
   const snapshot = await docRef.get();

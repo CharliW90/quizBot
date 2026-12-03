@@ -25,11 +25,15 @@ export async function correctTeamName(
   logger.info({ ...tags, incorrectName, correctName }, "Starting team name correction");
 
   const roundsResult = await listRounds(db, guildId, quizDate);
-  if (!roundsResult.ok) return roundsResult;
+  if (!roundsResult.ok) {
+    logger.warn({ ...tags, guildId, quizDate }, "Failed to list rounds for correction");
+    return roundsResult;
+  }
 
   const affectedRounds = roundsResult.data.filter((r) => incorrectName in r.responses);
 
   if (affectedRounds.length === 0) {
+    logger.warn({ ...tags, incorrectName, roundCount: roundsResult.data.length }, "Incorrect name not found in any round");
     return err(`"${incorrectName}" not found in any round`);
   }
 
@@ -48,7 +52,10 @@ export async function correctTeamName(
       responses: newResponses,
     });
 
-    if (!result.ok) return result;
+    if (!result.ok) {
+      logger.error({ ...tags, roundNumber: round.roundNumber, incorrectName, correctName }, "Failed to store corrected round");
+      return result;
+    }
   }
 
   await setAlias(db, guildId, quizDate, incorrectName, correctName);

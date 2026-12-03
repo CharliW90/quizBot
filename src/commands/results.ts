@@ -112,6 +112,7 @@ const command: Command = {
     });
 
     if (!result.ok) {
+      logger.warn({ ...tags, error: result.error, roundNumber, quizDate }, "Failed to send round results");
       await interaction.editReply({ embeds: [errorEmbed("Send Error", result.error)] });
       return;
     }

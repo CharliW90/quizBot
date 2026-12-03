@@ -71,6 +71,7 @@ const command: Command = {
     const result = await migrateGuild(db, guildId, dryRun);
 
     if (!result.ok) {
+      logger.warn({ ...tags, error: result.error, guildId, dryRun }, "Migration failed");
       await interaction.editReply({ embeds: [errorEmbed("Migration Error", result.error)] });
       return;
     }

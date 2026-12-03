@@ -31,7 +31,10 @@ export async function fetchRound(input: FetchRoundInput): Promise<Result<RoundDa
   logger.info({ ...tags, roundNumber, guildId }, `Fetching round ${roundNumber}`);
 
   const configResult = await getFormIds(db, guildId);
-  if (!configResult.ok) return configResult;
+  if (!configResult.ok) {
+    logger.warn({ ...tags, roundNumber, guildId }, "Failed to load form config");
+    return configResult;
+  }
 
   const formId = configResult.data[String(roundNumber)];
   if (!formId) {
@@ -55,10 +58,16 @@ export async function fetchRound(input: FetchRoundInput): Promise<Result<RoundDa
   }
 
   const validation = validateFormStructure(form);
-  if (!validation.ok) return validation;
+  if (!validation.ok) {
+    logger.warn({ ...tags, roundNumber, formId }, "Form structure validation failed");
+    return validation;
+  }
 
   const responsesResult = await formsClient.listResponses(formId, formsClient.isFormClosed(form));
-  if (!responsesResult.ok) return responsesResult;
+  if (!responsesResult.ok) {
+    logger.warn({ ...tags, roundNumber, formId }, "Failed to list form responses");
+    return responsesResult;
+  }
 
   const parsed = parseFormResponses(form, responsesResult.data, roundNumber);
   logger.info({ ...tags, roundNumber, formId, teamCount: Object.keys(parsed.results).length }, "Parsed form responses");
@@ -74,6 +83,8 @@ export async function fetchRound(input: FetchRoundInput): Promise<Result<RoundDa
       logger.info({ ...tags, formName, resolvedName, roundNumber }, "Auto-corrected team name via alias");
     }
   }
+
+  logger.info({ ...tags, roundNumber, resolvedTeams: Object.keys(resolvedResponses) }, "Team names resolved");
 
   return storeRound(db, guildId, quizDate, {
     roundNumber,
