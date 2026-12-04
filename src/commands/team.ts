@@ -166,39 +166,28 @@ const command: Command = {
     const subcommand = interaction.options.getSubcommand();
 
     // Validate membership state before modifying the team
-    if (subcommand === "add-member" || subcommand === "remove-member") {
+    if (subcommand === "add-member") {
       const memberIds = members.map((m) => m.id);
       const registeredResult = await checkMembersRegistered(db, guild.id, quizDate, memberIds);
       const registered = registeredResult.ok ? registeredResult.data : [];
 
-      if (subcommand === "add-member") {
-        if (registered.length > 0) {
-          const lines = registered.map(
-            (c) => `<@${c.userId}> is already on team "${c.teamName}"`,
-          );
-          await interaction.editReply({
-            embeds: [errorEmbed("Already Registered", lines.join("\n"))],
-          });
-          return;
-        }
-      } else {
-        const targetTeam = teamName.toLowerCase();
-        const invalid = memberIds.filter((id) => {
-          const entry = registered.find((r) => r.userId === id);
-          return !entry || entry.teamName !== targetTeam;
+      if (registered.length > 0) {
+        const lines = registered.map(
+          (c) => `<@${c.userId}> is already on team "${c.teamName}"`,
+        );
+        await interaction.editReply({
+          embeds: [errorEmbed("Already Registered", lines.join("\n"))],
         });
-        if (invalid.length > 0) {
-          const lines = invalid.map((id) => {
-            const entry = registered.find((r) => r.userId === id);
-            return entry
-              ? `<@${id}> is on team "${entry.teamName}", not "${teamName}"`
-              : `<@${id}> is not on any team`;
-          });
-          await interaction.editReply({
-            embeds: [errorEmbed("Not On Team", lines.join("\n"))],
-          });
-          return;
-        }
+        return;
+      }
+    } else if (subcommand === "remove-member") {
+      const notOnTeam = members.filter((m) => !m.roles.cache.has(teamRole.id));
+      if (notOnTeam.length > 0) {
+        const lines = notOnTeam.map((m) => `${m} is not on ${teamRole.name}`);
+        await interaction.editReply({
+          embeds: [errorEmbed("Not On Team", lines.join("\n"))],
+        });
+        return;
       }
     }
 

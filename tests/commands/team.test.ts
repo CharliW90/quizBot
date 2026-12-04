@@ -501,12 +501,9 @@ describe("/team", () => {
     });
 
     describe("remove-member", () => {
-      it("calls removeMembers on confirm when member is on the team", async () => {
+      it("calls removeMembers on confirm when member has the team role", async () => {
         const member = mockMember("m1");
-        mockCheckMembersRegistered.mockResolvedValue({
-          ok: true,
-          data: [{ userId: "m1", teamName: "test team" }],
-        });
+        member.roles.cache.has.mockImplementation((id: string) => id === TEAM_ROLE.id);
         const interaction = mockInteraction("remove-member", { members: [member] });
 
         await command.execute(interaction);
@@ -519,9 +516,8 @@ describe("/team", () => {
         expect(interaction.deleteReply).toHaveBeenCalled();
       });
 
-      it("rejects removing a member who is not on any team", async () => {
+      it("rejects removing a member who does not have the team role", async () => {
         const member = mockMember("m1");
-        mockCheckMembersRegistered.mockResolvedValue({ ok: true, data: [] });
         const interaction = mockInteraction("remove-member", { members: [member] });
 
         await command.execute(interaction);
@@ -532,31 +528,6 @@ describe("/team", () => {
             embeds: [
               expect.objectContaining({
                 data: expect.objectContaining({ title: "Not On Team" }),
-              }),
-            ],
-          }),
-        );
-      });
-
-      it("rejects removing a member who is on a different team", async () => {
-        const member = mockMember("m1");
-        mockCheckMembersRegistered.mockResolvedValue({
-          ok: true,
-          data: [{ userId: "m1", teamName: "other team" }],
-        });
-        const interaction = mockInteraction("remove-member", { members: [member] });
-
-        await command.execute(interaction);
-
-        expect(mockRemoveMembers).not.toHaveBeenCalled();
-        expect(interaction.editReply).toHaveBeenCalledWith(
-          expect.objectContaining({
-            embeds: [
-              expect.objectContaining({
-                data: expect.objectContaining({
-                  title: "Not On Team",
-                  description: expect.stringContaining("other team"),
-                }),
               }),
             ],
           }),
