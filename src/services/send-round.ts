@@ -26,10 +26,15 @@ export interface MissingTeam {
   teamName: string;
 }
 
+export interface SkippedTeam {
+  teamName: string;
+}
+
 export interface SendRoundResult {
   successes: SendSuccess[];
   failures: SendFailure[];
   missingTeams: MissingTeam[];
+  skipped: SkippedTeam[];
 }
 
 interface SendRoundInput {
@@ -89,8 +94,12 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
     teamsByName.set(team.name.toLowerCase(), team);
   }
 
+  const alreadyDelivered = new Set(roundResult.data.deliveredTo ?? []);
+  const isResend = roundResult.data.publishedAt !== null;
+
   const successes: SendSuccess[] = [];
   const failures: SendFailure[] = [];
+  const skipped: SkippedTeam[] = [];
 
   for (const [formName, response] of Object.entries(roundResult.data.responses)) {
     const resolvedName = aliases[formName] ?? formName;
@@ -100,6 +109,12 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
       const reason = `"${formName}" not registered - use /correction to fix`;
       failures.push({ teamName: resolvedName, reason });
       logger.warn({ ...tags, teamName: resolvedName, reason }, "Failed to send to team");
+      continue;
+    }
+
+    if (isResend && alreadyDelivered.has(team.name)) {
+      skipped.push({ teamName: team.name });
+      logger.info({ ...tags, teamName: team.name, roundNumber }, "Skipped - already delivered");
       continue;
     }
 
@@ -124,12 +139,13 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
     }
   }
 
-  const sentTeamNames = new Set([
+  const handledTeamNames = new Set([
     ...successes.map((s) => s.teamName),
     ...failures.map((f) => f.teamName),
+    ...skipped.map((s) => s.teamName),
   ]);
   const missingTeams: MissingTeam[] = teamsResult.data
-    .filter((t) => !sentTeamNames.has(t.name))
+    .filter((t) => !handledTeamNames.has(t.name))
     .map((t) => ({ teamName: t.name }));
 
   if (missingTeams.length > 0) {
@@ -140,10 +156,11 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
   }
 
   if (successes.length > 0) {
-    await publishRound(db, guildId, quizDate, roundNumber);
+    const newlyDelivered = successes.map((s) => s.teamName);
+    await publishRound(db, guildId, quizDate, roundNumber, newlyDelivered);
   }
 
-  logger.info({ ...tags, roundNumber, successes: successes.length, failures: failures.length, missing: missingTeams.length }, "Send complete");
+  logger.info({ ...tags, roundNumber, successes: successes.length, failures: failures.length, skipped: skipped.length, missing: missingTeams.length }, "Send complete");
 
-  return ok({ successes, failures, missingTeams });
+  return ok({ successes, failures, missingTeams, skipped });
 }

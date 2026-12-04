@@ -85,6 +85,7 @@ export function parseV3Round(docName: string, v3: V3Round): RoundData | null {
     responses,
     fetchedAt: "migrated",
     publishedAt: v3.published ? "migrated" : null,
+    deliveredTo: [],
     history: [],
   };
 }

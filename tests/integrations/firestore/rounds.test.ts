@@ -194,7 +194,7 @@ describe("rounds", () => {
         publishedAt: null,
       };
 
-      const result = await publishRound(db as any, "guild-1", "2026-06-06", 1);
+      const result = await publishRound(db as any, "guild-1", "2026-06-06", 1, ["The Foxes"]);
 
       expect(result.ok).toBe(true);
       const stored = db._store["guilds/guild-1/quizzes/2026-06-06/rounds/1"];
@@ -202,7 +202,7 @@ describe("rounds", () => {
     });
 
     it("returns an error when round does not exist", async () => {
-      const result = await publishRound(db as any, "guild-1", "2026-06-06", 9);
+      const result = await publishRound(db as any, "guild-1", "2026-06-06", 9, []);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
@@ -219,7 +219,7 @@ describe("rounds", () => {
         publishedAt: null,
       };
 
-      const result = await publishRound(db as any, "guild-1", "2026-06-06", 1);
+      const result = await publishRound(db as any, "guild-1", "2026-06-06", 1, []);
 
       expect(result.ok).toBe(false);
       if (!result.ok) {
