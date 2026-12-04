@@ -14,13 +14,15 @@ const severityLookup: Record<string, string> = {
 export const logger = pino({
   level: process.env.LOG_LEVEL ?? "info",
   messageKey: isProduction ? "message" : "msg",
+  base: isProduction ? undefined : pino.stdSerializers.req,
+  timestamp: !isProduction,
   serializers: {
     error: pino.stdSerializers.err,
   },
   formatters: isProduction
     ? {
-        level(label, number) {
-          return { severity: severityLookup[label] ?? "INFO", level: number };
+        level(label) {
+          return { severity: severityLookup[label] ?? "INFO" };
         },
       }
     : undefined,
