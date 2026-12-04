@@ -192,7 +192,6 @@ const command: Command = {
     }
 
     // Find current team composition
-    await guild.members.fetch();
     const roleMembers = guild.members.cache.filter((m) => m.roles.cache.has(teamRole.id));
     const teamCaptain = captainRole
       ? roleMembers.find((m) => m.roles.cache.has(captainRole.id))
