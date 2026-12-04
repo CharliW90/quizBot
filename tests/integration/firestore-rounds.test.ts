@@ -109,7 +109,7 @@ describe("rounds (emulator)", () => {
       responses: makeResponses("Alpha", 5),
     });
 
-    const pub = await publishRound(db, GUILD, DATE, 1);
+    const pub = await publishRound(db, GUILD, DATE, 1, ["Alpha"]);
     expect(pub.ok).toBe(true);
 
     const get = await getRound(db, GUILD, DATE, 1);

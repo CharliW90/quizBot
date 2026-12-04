@@ -70,6 +70,7 @@ describe("/fetch-responses", () => {
           },
           fetchedAt: "2026-06-06T19:00:00Z",
           publishedAt: null,
+          deliveredTo: [],
           history: [],
         },
       });
@@ -97,6 +98,7 @@ describe("/fetch-responses", () => {
           },
           fetchedAt: "2026-06-06T19:00:00Z",
           publishedAt: null,
+          deliveredTo: [],
           history: [],
         },
       });

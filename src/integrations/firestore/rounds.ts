@@ -27,6 +27,7 @@ export interface RoundData {
   responses: Record<string, TeamResponse>;
   fetchedAt: string;
   publishedAt: string | null;
+  deliveredTo: string[];
   history: HistoryEntry[];
 }
 
@@ -68,6 +69,7 @@ export async function storeRound(
     responses: input.responses,
     fetchedAt: new Date().toISOString(),
     publishedAt: null,
+    deliveredTo: [],
     history,
   };
 
@@ -121,6 +123,7 @@ export async function publishRound(
   guildId: string,
   quizDate: string,
   roundNumber: number,
+  deliveredTo: string[],
 ): Promise<Result<void>> {
   const guard = await checkQuizNotEnded(db, guildId, quizDate);
   if (!guard.ok) {
@@ -136,7 +139,10 @@ export async function publishRound(
     return err(`Round ${roundNumber} not found`);
   }
 
-  await docRef.update({ publishedAt: new Date().toISOString() });
-  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/rounds/${roundNumber}` }, "Published round");
+  const existing = snapshot.data() as Omit<RoundData, "roundNumber">;
+  const merged = [...new Set([...existing.deliveredTo, ...deliveredTo])];
+
+  await docRef.update({ publishedAt: new Date().toISOString(), deliveredTo: merged });
+  logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/rounds/${roundNumber}`, deliveredCount: merged.length }, "Published round");
   return ok(undefined);
 }

@@ -61,6 +61,7 @@ describe("/results", () => {
           ],
           failures: [],
           missingTeams: [],
+          skipped: [],
         },
       });
 
@@ -87,6 +88,7 @@ describe("/results", () => {
             },
           ],
           missingTeams: [],
+          skipped: [],
         },
       });
 
@@ -134,6 +136,7 @@ describe("/results", () => {
           successes: [],
           failures: [{ teamName: "The Foxes", reason: "Channel missing" }],
           missingTeams: [],
+          skipped: [],
         },
       });
 
@@ -151,6 +154,7 @@ describe("/results", () => {
           successes: [{ teamName: "The Foxes", formName: "The Foxes" }],
           failures: [{ teamName: "Quiz Masters", reason: "Channel missing" }],
           missingTeams: [],
+          skipped: [],
         },
       });
 
@@ -168,6 +172,7 @@ describe("/results", () => {
           successes: [{ teamName: "The Foxes", formName: "The Foxes" }],
           failures: [],
           missingTeams: [{ teamName: "Quiz Masters" }],
+          skipped: [],
         },
       });
 
@@ -186,7 +191,7 @@ describe("/results", () => {
     it("shows no-responses message when both successes and failures are empty", async () => {
       mockSendRound.mockResolvedValue({
         ok: true,
-        data: { successes: [], failures: [], missingTeams: [] },
+        data: { successes: [], failures: [], missingTeams: [], skipped: [] },
       });
 
       const interaction = mockInteraction(1);
@@ -216,9 +221,9 @@ describe("/results", () => {
       mockListRounds.mockResolvedValue({
         ok: true,
         data: [
-          { roundNumber: 1, formId: "f1", responses: {}, fetchedAt: "", publishedAt: null, history: [] },
-          { roundNumber: 2, formId: "f2", responses: {}, fetchedAt: "", publishedAt: null, history: [] },
-          { roundNumber: 12, formId: "f12", responses: {}, fetchedAt: "", publishedAt: null, history: [] },
+          { roundNumber: 1, formId: "f1", responses: {}, fetchedAt: "", publishedAt: null, deliveredTo: [], history: [] },
+          { roundNumber: 2, formId: "f2", responses: {}, fetchedAt: "", publishedAt: null, deliveredTo: [], history: [] },
+          { roundNumber: 12, formId: "f12", responses: {}, fetchedAt: "", publishedAt: null, deliveredTo: [], history: [] },
         ],
       });
 
@@ -312,6 +317,7 @@ describe("/results", () => {
             responses: {},
             fetchedAt: "",
             publishedAt: null,
+            deliveredTo: [],
             history: [],
           },
           {
@@ -320,6 +326,7 @@ describe("/results", () => {
             responses: {},
             fetchedAt: "",
             publishedAt: "2026-06-06",
+            deliveredTo: [],
             history: [],
           },
         ],

@@ -117,9 +117,9 @@ const command: Command = {
       return;
     }
 
-    const { successes, failures, missingTeams } = result.data;
+    const { successes, failures, missingTeams, skipped } = result.data;
     logger.info(
-      { ...tags, roundNumber, successes: successes.length, failures: failures.length, missing: missingTeams.length },
+      { ...tags, roundNumber, successes: successes.length, failures: failures.length, skipped: skipped.length, missing: missingTeams.length },
       `Round ${roundNumber} sent`,
     );
 
@@ -133,6 +133,13 @@ const command: Command = {
       embed.addFields({
         name: `Sent (${successes.length})`,
         value: successes.map((s) => s.teamName).join("\n"),
+      });
+    }
+
+    if (skipped.length > 0) {
+      embed.addFields({
+        name: `Already delivered (${skipped.length})`,
+        value: skipped.map((s) => s.teamName).join("\n"),
       });
     }
 
@@ -150,7 +157,7 @@ const command: Command = {
       });
     }
 
-    if (successes.length === 0 && failures.length === 0) {
+    if (successes.length === 0 && failures.length === 0 && skipped.length === 0) {
       embed.setDescription("No team responses found for this round.");
     }
 

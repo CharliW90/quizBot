@@ -30,6 +30,7 @@ const roundData: RoundData = {
   },
   fetchedAt: "2026-06-06T19:00:00Z",
   publishedAt: null,
+  deliveredTo: [],
   history: [],
 };
 
@@ -534,6 +535,78 @@ describe("sendRound", () => {
       expect(result.data.missingTeams).toHaveLength(1);
       expect(result.data.missingTeams[0].teamName).toBe("Quiz Masters");
     }
+  });
+
+  it("skips already-delivered teams on resend, only sending to newly-corrected alias", async () => {
+    const teamA: Team = {
+      name: "team-a",
+      captain: "user-1",
+      members: ["user-1"],
+      roleId: "role-a",
+      textChannelId: "channel-a",
+      voiceChannelId: "voice-a",
+      color: 0xff0000,
+    };
+    const teamB: Team = {
+      name: "team-b",
+      captain: "user-2",
+      members: ["user-2"],
+      roleId: "role-b",
+      textChannelId: "channel-b",
+      voiceChannelId: "voice-b",
+      color: 0x00ff00,
+    };
+
+    const responses = {
+      "Team A": { answers: [{ answer: "Paris", score: 2, correct: true as const }], score: 2 },
+      "Team B": { answers: [{ answer: "London", score: 0, correct: false as const }], score: 0 },
+    };
+
+    // First send: team-a has alias "Team A", team-b has no alias for "Team B"
+    mockGetRound.mockResolvedValue({
+      ok: true,
+      data: { roundNumber: 1, formId: "f1", responses, fetchedAt: "2026-06-06T19:00:00Z", publishedAt: null, deliveredTo: [], history: [] },
+    });
+    mockGetAliases.mockResolvedValue({ ok: true, data: { "Team A": "team-a" } });
+    mockListTeams.mockResolvedValue({ ok: true, data: [teamA, teamB] });
+    mockPublishRound.mockResolvedValue({ ok: true, data: undefined });
+
+    const chA = { send: vi.fn() };
+    const chB = { send: vi.fn() };
+    const guild = mockGuild({ "channel-a": chA, "channel-b": chB });
+
+    const firstResult = await sendRound({
+      db: "mock-db" as any, guildId: "g1", quizDate: "2026-06-06", roundNumber: 1, guild,
+    });
+
+    expect(firstResult.ok).toBe(true);
+    if (!firstResult.ok) return;
+    expect(firstResult.data.successes).toEqual([expect.objectContaining({ teamName: "team-a" })]);
+    expect(firstResult.data.failures).toEqual([expect.objectContaining({ teamName: "Team B" })]);
+    expect(chA.send).toHaveBeenCalledTimes(1);
+    expect(chB.send).not.toHaveBeenCalled();
+
+    // Second send: round is now published with team-a delivered, alias corrected for team-b
+    vi.clearAllMocks();
+    mockGetRound.mockResolvedValue({
+      ok: true,
+      data: { roundNumber: 1, formId: "f1", responses, fetchedAt: "2026-06-06T19:00:00Z", publishedAt: "2026-06-06T19:01:00Z", deliveredTo: ["team-a"], history: [] },
+    });
+    mockGetAliases.mockResolvedValue({ ok: true, data: { "Team A": "team-a", "Team B": "team-b" } });
+    mockListTeams.mockResolvedValue({ ok: true, data: [teamA, teamB] });
+    mockPublishRound.mockResolvedValue({ ok: true, data: undefined });
+
+    const secondResult = await sendRound({
+      db: "mock-db" as any, guildId: "g1", quizDate: "2026-06-06", roundNumber: 1, guild,
+    });
+
+    expect(secondResult.ok).toBe(true);
+    if (!secondResult.ok) return;
+    expect(secondResult.data.successes).toEqual([expect.objectContaining({ teamName: "team-b" })]);
+    expect(secondResult.data.skipped).toEqual([expect.objectContaining({ teamName: "team-a" })]);
+    expect(secondResult.data.failures).toHaveLength(0);
+    expect(chA.send).not.toHaveBeenCalled();
+    expect(chB.send).toHaveBeenCalledTimes(1);
   });
 
   it("returns error when round not found", async () => {
