@@ -137,12 +137,12 @@ const command: Command = {
       await reply.deferUpdate();
 
       if (reply.customId === "cancel") {
-        logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, "User cancelled");
+        logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, `${interaction.user.tag} cancelled leaving ${teamRole.name}`);
         await interaction.editReply({ content: "Cancelled.", embeds: [], components: [] });
         return;
       }
 
-      logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, "User confirmed leave");
+      logger.info({ ...tags, user: interaction.user.tag, team: teamRole.name }, `${interaction.user.tag} confirmed leaving ${teamRole.name}`);
       const db = getDb();
       const quizDate = getQuizDate();
       const teamName = teamRole.name.replace("Team: ", "");
@@ -151,7 +151,7 @@ const command: Command = {
       const result = await removeMembers(ctx, [member]);
 
       if (!result.ok) {
-        logger.warn({ ...tags, error: result.error, user: interaction.user.tag, team: teamRole.name }, "Failed to remove member from team");
+        logger.warn({ ...tags, error: result.error, user: interaction.user.tag, team: teamRole.name }, `Failed to remove ${interaction.user.tag} from ${teamRole.name}`);
         await interaction.editReply({
           embeds: [errorEmbed("Failed", result.error)],
           components: [],

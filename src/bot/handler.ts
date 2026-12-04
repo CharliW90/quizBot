@@ -20,9 +20,11 @@ export function createInteractionHandler(commands: Collection<string, Command>) 
 
     if (!interaction.isChatInputCommand()) return;
 
+    const displayName = interaction.user?.globalName ?? interaction.user?.username ?? "unknown";
+
     logger.info(
-      { ...tags, command: interaction.commandName, user: interaction.user?.globalName ?? interaction.user?.username, guild: interaction.guildId },
-      `Command invoked: /${interaction.commandName}`,
+      { ...tags, command: interaction.commandName, user: displayName, guild: interaction.guildId },
+      `${displayName} invoked /${interaction.commandName}`,
     );
 
     const command = commands.get(interaction.commandName);
