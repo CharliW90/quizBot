@@ -94,7 +94,7 @@ export async function sendRound(input: SendRoundInput): Promise<Result<SendRound
     teamsByName.set(team.name.toLowerCase(), team);
   }
 
-  const alreadyDelivered = new Set(roundResult.data.deliveredTo ?? []);
+  const alreadyDelivered = new Set(roundResult.data.deliveredTo);
   const isResend = roundResult.data.publishedAt !== null;
 
   const successes: SendSuccess[] = [];

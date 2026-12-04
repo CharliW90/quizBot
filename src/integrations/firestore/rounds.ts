@@ -140,7 +140,7 @@ export async function publishRound(
   }
 
   const existing = snapshot.data() as Omit<RoundData, "roundNumber">;
-  const merged = [...new Set([...(existing.deliveredTo ?? []), ...deliveredTo])];
+  const merged = [...new Set([...existing.deliveredTo, ...deliveredTo])];
 
   await docRef.update({ publishedAt: new Date().toISOString(), deliveredTo: merged });
   logger.info({ ...tags, path: `guilds/${guildId}/quizzes/${quizDate}/rounds/${roundNumber}`, deliveredCount: merged.length }, "Published round");

@@ -192,6 +192,7 @@ describe("rounds", () => {
         responses: sampleResponses,
         fetchedAt: "2026-06-06T19:00:00Z",
         publishedAt: null,
+        deliveredTo: [],
       };
 
       const result = await publishRound(db as any, "guild-1", "2026-06-06", 1, ["The Foxes"]);
@@ -217,6 +218,7 @@ describe("rounds", () => {
         responses: sampleResponses,
         fetchedAt: "2026-06-06T19:00:00Z",
         publishedAt: null,
+        deliveredTo: [],
       };
 
       const result = await publishRound(db as any, "guild-1", "2026-06-06", 1, []);
