@@ -249,12 +249,13 @@ const command: Command = {
       await reply.deferUpdate();
 
       if (reply.customId === "cancel") {
-        logger.info({ ...tags, subcommand, teamName }, `User cancelled ${subcommand}`);
+        logger.info({ ...tags, subcommand, teamName, user: interaction.user.tag }, `${interaction.user.tag} cancelled ${subcommand} on "${teamName}"`);
         await interaction.editReply({ content: "Action cancelled.", embeds: [], components: [] });
         return;
       }
 
-      logger.info({ ...tags, subcommand, teamName }, `User confirmed ${subcommand}`);
+      const memberTags = members.map((m) => m.user.tag).join(", ");
+      logger.info({ ...tags, subcommand, teamName, user: interaction.user.tag, members: members.map((m) => m.user.tag) }, `${interaction.user.tag} confirmed ${subcommand} [${memberTags}] on "${teamName}"`);
       await interaction.editReply({ content: "Updating team...", embeds: [], components: [] });
 
       const ctx = { guild, db, quizDate, teamName, teamRole };
@@ -275,12 +276,12 @@ const command: Command = {
       }
 
       if (!result.ok) {
-        logger.warn({ ...tags, error: result.error, subcommand, teamName }, "Failed to update team");
+        logger.warn({ ...tags, error: result.error, subcommand, teamName, user: interaction.user.tag, members: members.map((m) => m.user.tag) }, `Failed to ${subcommand} [${memberTags}] on "${teamName}"`);
         await interaction.editReply({ embeds: [errorEmbed("Update Failed", result.error)] });
         return;
       }
 
-      logger.info({ ...tags, subcommand, teamName }, `${subcommand} complete for "${teamName}"`);
+      logger.info({ ...tags, subcommand, teamName, user: interaction.user.tag, members: members.map((m) => m.user.tag) }, `${interaction.user.tag} ${subcommand} [${memberTags}] complete for "${teamName}"`);
 
       const memberNames = members.map((m) => `${m}`).join(", ");
       const summary = formatSuccessSummary(subcommand, teamRole.name, memberNames);
