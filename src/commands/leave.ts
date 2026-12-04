@@ -62,7 +62,6 @@ const command: Command = {
     }
 
     // Check this wouldn't leave an empty team
-    await guild.members.fetch();
     const roleMembers = guild.members.cache.filter((m) => m.roles.cache.has(teamRole.id));
     if (roleMembers.size < 2) {
       await interaction.editReply({

@@ -75,7 +75,6 @@ export async function resetQuiz(input: ResetQuizInput): Promise<Result<ResetQuiz
 
   const captainRole = guild.roles.cache.find((r) => r.name === "Team Captain");
   if (captainRole) {
-    await guild.members.fetch();
     const captains = guild.members.cache.filter((m) => m.roles.cache.has(captainRole.id));
     for (const [, member] of captains) {
       try {
